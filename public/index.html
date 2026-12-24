@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIMS – Student Information Management System</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="/assets/fonts/PlusJakartaSans-Variable.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/Inter-Variable.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body data-app="public">
+  <a href="#mainContent" class="skip-link">Skip to main content</a>
+
+  <header class="app-header home-header" data-scroll-header>
+    <div class="header-inner">
+      <a href="/index.html" class="brand">
+        <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#graduation-cap"></use></svg></span>
+        <span>SIMS</span>
+      </a>
+
+      <nav class="home-nav-links" aria-label="Page sections">
+        <a href="#features" class="home-nav-link">Features</a>
+        <a href="#roles" class="home-nav-link">Roles</a>
+        <a href="#howItWorks" class="home-nav-link">How it works</a>
+        <a href="#security" class="home-nav-link">Security</a>
+      </nav>
+
+      <nav class="header-actions" aria-label="Account actions">
+        <button type="button" class="icon-btn" data-theme-toggle aria-label="Toggle color theme">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#moon"></use></svg>
+        </button>
+        <a href="/login.html" class="btn btn-ghost btn-sm">Sign in</a>
+        <a href="/register.html" class="btn btn-primary btn-sm">Get started</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="mainContent">
+    <!-- Hero Section -->
+    <section class="home-hero container" aria-labelledby="heroHeading">
+      <div class="home-hero-grid">
+        <div class="home-hero-copy">
+          <span class="pill-chip home-eyebrow-pill">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#graduation-cap"></use></svg>
+            <span>Student Information Management System</span>
+          </span>
+          <h1 id="heroHeading" class="home-h1">
+            Your campus identity, in <span class="hero-accent-text">one place.</span>
+          </h1>
+          <p class="home-lead">
+            SIMS &ndash; Student Information Management System is a secure, role-based student
+            records portal bringing verified registration, digital student ID cards, role-scoped
+            announcements, and administrative governance together.
+          </p>
+          <div class="home-cta-row">
+            <a href="/register.html" class="btn btn-primary btn-lg">
+              <span>Get started</span>
+              <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#chevron-right"></use></svg>
+            </a>
+            <a href="/login.html" class="btn btn-secondary btn-lg">Sign in</a>
+          </div>
+          <div class="tech-chip-row" aria-label="Core stack">
+            <span class="tech-chip mono">Node.js</span>
+            <span class="tech-chip mono">Express</span>
+            <span class="tech-chip mono">MongoDB Atlas</span>
+            <span class="tech-chip mono">JWT</span>
+            <span class="tech-chip mono">bcrypt</span>
+          </div>
+        </div>
+
+        <div class="home-stage" aria-label="Interface preview">
+          <div class="home-blob home-blob-teal" aria-hidden="true"></div>
+          <div class="home-blob home-blob-coral" aria-hidden="true"></div>
+          <div class="home-blob home-blob-sun" aria-hidden="true"></div>
+
+          <div class="stage-stack">
+            <div class="stage-card stage-id-card">
+              <div class="stage-id-strip">
+                <span>SIMS ID</span>
+                <span class="mono">PREVIEW</span>
+              </div>
+              <div class="stage-id-body">
+                <span class="avatar avatar-md av-0">
+                  <span class="avatar-initials">SI</span>
+                </span>
+                <div>
+                  <div class="stage-card-title">Student Identity Card</div>
+                  <div class="stage-card-sub mono">REG-2026 &middot; DEPT &middot; YEAR</div>
+                </div>
+              </div>
+              <div class="stage-barcode" aria-hidden="true"></div>
+            </div>
+
+            <div class="stage-card stage-notice-card">
+              <div class="stage-card-row">
+                <span class="badge badge-pinned">Pinned notice</span>
+                <span class="eyebrow">Audience: All</span>
+              </div>
+              <div class="stage-card-title">Semester Academic Updates</div>
+              <div class="stage-card-sub">Role-filtered announcements synced across portals.</div>
+            </div>
+
+            <div class="stage-card stage-ring-card">
+              <div class="ring-wrap ring-surface" aria-hidden="true">
+                <svg class="ring-svg" viewBox="0 0 44 44">
+                  <circle class="ring-bg" cx="22" cy="22" r="18"></circle>
+                  <circle class="ring-fg stage-ring-fg" cx="22" cy="22" r="18"></circle>
+                </svg>
+                <span class="ring-text tabular">88%</span>
+              </div>
+              <div>
+                <div class="stage-card-title">Profile Readiness</div>
+                <div class="stage-card-sub">Checklist &amp; protected photo</div>
+              </div>
+            </div>
+          </div>
+          <div class="stage-caption">Illustrative interface preview &mdash; live records require sign-in</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bento Feature Grid -->
+    <section id="features" class="home-section container" aria-labelledby="featuresHeading">
+      <div class="section-head" data-reveal>
+        <span class="eyebrow">Capabilities</span>
+        <h2 id="featuresHeading" class="section-h2">Built around real backend fundamentals.</h2>
+        <p class="section-sub">Every feature pairs an approachable student experience with server-side validation, RBAC enforcement, and Node.js stream safety.</p>
+      </div>
+
+      <div class="bento-grid">
+        <article class="bento-card bento-span-7 bento-teal" data-reveal>
+          <div class="bento-illust" aria-hidden="true">
+            <div class="illust-pill-row">
+              <span class="illust-chip"><svg class="icon icon-sm"><use href="/assets/icons.svg#lock"></use></svg> HS256 JWT</span>
+              <span class="illust-chip"><svg class="icon icon-sm"><use href="/assets/icons.svg#shield"></use></svg> bcrypt hook</span>
+              <span class="illust-chip">isActive live check</span>
+            </div>
+            <div class="illust-bar-track"><span class="illust-bar-fill w-72"></span></div>
+          </div>
+          <div>
+            <h3 class="bento-title">Secure sign-in</h3>
+            <p class="bento-desc">Passwords hash in Mongoose pre-save hooks, unknown emails trigger a constant-time dummy compare, and rate limits protect auth routes.</p>
+          </div>
+        </article>
+
+        <article class="bento-card bento-span-5 bento-coral" data-reveal>
+          <div class="bento-illust" aria-hidden="true">
+            <div class="illust-role-stack">
+              <span class="badge badge-student">Student</span>
+              <span class="badge badge-faculty">Faculty</span>
+              <span class="badge badge-admin">Admin</span>
+            </div>
+            <div class="illust-mini-line">allowRoles(...) verified against MongoDB on every call</div>
+          </div>
+          <div>
+            <h3 class="bento-title">Role-based portals</h3>
+            <p class="bento-desc">Student, Faculty, and Admin each receive tailored workspaces and strictly isolated backend permissions.</p>
+          </div>
+        </article>
+
+        <article class="bento-card bento-span-5 bento-sun" data-reveal>
+          <div class="bento-illust" aria-hidden="true">
+            <div class="illust-photo-row">
+              <span class="avatar avatar-md av-2"><span class="avatar-initials">PR</span></span>
+              <div class="illust-tags">
+                <span class="illust-chip mono">JPEG · PNG · WebP</span>
+                <span class="illust-chip mono">&lt;= 2 MB</span>
+              </div>
+            </div>
+          </div>
+          <div>
+            <h3 class="bento-title">Profile &amp; photo</h3>
+            <p class="bento-desc">Self-editable contact details, Multer magic-byte verification, MongoDB photo persistence, and private authenticated image streaming.</p>
+          </div>
+        </article>
+
+        <article class="bento-card bento-span-7 bento-sky" data-reveal>
+          <div class="bento-illust" aria-hidden="true">
+            <div class="illust-notice-preview">
+              <div class="stage-card-row">
+                <span class="badge badge-pinned">Pinned</span>
+                <span class="illust-chip">All &middot; Students &middot; Faculty</span>
+              </div>
+              <div class="illust-mini-title">Audience-filtered campus updates</div>
+            </div>
+          </div>
+          <div>
+            <h3 class="bento-title">Announcements</h3>
+            <p class="bento-desc">Admins and faculty publish pinned notices scoped to target audiences, with header unread counts tracked automatically.</p>
+          </div>
+        </article>
+
+        <article class="bento-card bento-span-6 bento-violet" data-reveal>
+          <div class="bento-illust" aria-hidden="true">
+            <div class="illust-audit-row">
+              <span class="badge badge-active">success</span>
+              <span class="mono">127.0.0.1 &middot; Sign-in recorded</span>
+            </div>
+            <div class="illust-audit-row">
+              <span class="badge badge-inactive">failed</span>
+              <span class="mono">Audit log without secrets</span>
+            </div>
+          </div>
+          <div>
+            <h3 class="bento-title">Login history</h3>
+            <p class="bento-desc">Every sign-in attempt records status, timestamp, and IP in LoginActivity so students and admins can audit access cleanly.</p>
+          </div>
+        </article>
+
+        <article class="bento-card bento-span-6 bento-lime" data-reveal>
+          <div class="bento-illust" aria-hidden="true">
+            <div class="illust-stream-row mono">
+              <span class="illust-chip">Cursor</span>
+              <span>&rarr;</span>
+              <span class="illust-chip">Transform</span>
+              <span>&rarr;</span>
+              <span class="illust-chip">CSV Stream</span>
+            </div>
+          </div>
+          <div>
+            <h3 class="bento-title">CSV export</h3>
+            <p class="bento-desc">Admins stream filtered student rosters through Node Readable and Transform streams with formula-injection neutralization.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Role Showcase -->
+    <section id="roles" class="home-section container" aria-labelledby="rolesHeading">
+      <div class="section-head" data-reveal>
+        <span class="eyebrow">Role Showcase</span>
+        <h2 id="rolesHeading" class="section-h2">Three tailored workspaces, one verified backend.</h2>
+        <p class="section-sub">Switch roles below to compare the warm Campus Fresh portals with the high-density Admin Command Center.</p>
+      </div>
+
+      <div class="role-showcase card" data-role-tabs data-reveal>
+        <div class="segmented role-tab-list" role="tablist" aria-label="Portal roles">
+          <button type="button" id="roleTabStudent" class="seg-btn active" role="tab" aria-selected="true" aria-controls="rolePanelStudent" data-role-tab="student">Student Portal</button>
+          <button type="button" id="roleTabFaculty" class="seg-btn" role="tab" aria-selected="false" aria-controls="rolePanelFaculty" data-role-tab="faculty" tabindex="-1">Faculty Portal</button>
+          <button type="button" id="roleTabAdmin" class="seg-btn" role="tab" aria-selected="false" aria-controls="rolePanelAdmin" data-role-tab="admin" tabindex="-1">Admin Command Center</button>
+        </div>
+
+        <div id="rolePanelStudent" class="role-panel" role="tabpanel" aria-labelledby="roleTabStudent" data-role-panel="student">
+          <div class="role-bullets">
+            <h3>Campus Fresh Student Hub</h3>
+            <p class="card-subtitle">Warm, clear self-service workspace focused on academic identity and account safety.</p>
+            <ul class="bullet-list">
+              <li><svg class="icon icon-sm bullet-icon"><use href="/assets/icons.svg#check"></use></svg><span>Hash-routed Basic Details, Profile Completeness checklist, and Digital ID Card</span></li>
+              <li><svg class="icon icon-sm bullet-icon"><use href="/assets/icons.svg#check"></use></svg><span>Edit only name, phone, and address; institutional fields stay locked by policy</span></li>
+              <li><svg class="icon icon-sm bullet-icon"><use href="/assets/icons.svg#check"></use></svg><span>Protected photo upload, personal login timeline, and password rotation</span></li>
+            </ul>
+            <a href="/register.html" class="btn btn-primary btn-sm">Create student account</a>
+          </div>
+          <div class="role-preview role-preview-fresh" aria-hidden="true">
+            <div class="preview-fresh-hero">
+              <strong>Student Dashboard</strong>
+              <span>Teal &amp; Coral &middot; Plus Jakarta Sans</span>
+            </div>
+            <div class="preview-fresh-tiles">
+              <div class="preview-mini-box"><span class="dot-teal"></span>Basic Details</div>
+              <div class="preview-mini-box"><span class="dot-coral"></span>Photo Upload</div>
+              <div class="preview-mini-box"><span class="dot-sun"></span>Announcements</div>
+              <div class="preview-mini-box"><span class="dot-violet"></span>Digital ID Card</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="rolePanelFaculty" class="role-panel hidden" role="tabpanel" aria-labelledby="roleTabFaculty" data-role-panel="faculty">
+          <div class="role-bullets">
+            <h3>Read-Only Faculty Directory</h3>
+            <p class="card-subtitle">Quickly locate enrolled students and share notices without administrative privilege sprawl.</p>
+            <ul class="bullet-list">
+              <li><svg class="icon icon-sm bullet-icon"><use href="/assets/icons.svg#check"></use></svg><span>Search, filter by department or year, sort, and inspect read-only student drawers</span></li>
+              <li><svg class="icon icon-sm bullet-icon"><use href="/assets/icons.svg#check"></use></svg><span>Home addresses are stripped at the controller level for student privacy</span></li>
+              <li><svg class="icon icon-sm bullet-icon"><use href="/assets/icons.svg#check"></use></svg><span>Post, edit, and remove own announcements targeting students or all users</span></li>
+            </ul>
+            <a href="/login.html" class="btn btn-primary btn-sm">Sign in as faculty</a>
+          </div>
+          <div class="role-preview role-preview-fresh" aria-hidden="true">
+            <div class="preview-fresh-hero">
+              <strong>Faculty Directory</strong>
+              <span>Read-only roster &middot; Privacy guarded</span>
+            </div>
+            <div class="preview-table-rows">
+              <div class="preview-row"><span>Student Directory</span><span class="badge badge-student">Read-only</span></div>
+              <div class="preview-row"><span>Home Address Field</span><span class="badge badge-inactive">Hidden</span></div>
+              <div class="preview-row"><span>Class Notices</span><span class="badge badge-faculty">Composer</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="rolePanelAdmin" class="role-panel hidden" role="tabpanel" aria-labelledby="roleTabAdmin" data-role-panel="admin">
+          <div class="role-bullets">
+            <h3>Command Center Governance</h3>
+            <p class="card-subtitle">High-density charcoal operations workspace engineered for fast triage, audits, and exports.</p>
+            <ul class="bullet-list">
+              <li><svg class="icon icon-sm bullet-icon"><use href="/assets/icons.svg#check"></use></svg><span>Keyboard-driven shortcuts (<span class="mono">/</span>, <span class="mono">g o/s/u/f/a/x</span>, <span class="mono">?</span>), sticky headers, and slide-over drawers</span></li>
+              <li><svg class="icon icon-sm bullet-icon"><use href="/assets/icons.svg#check"></use></svg><span>14-day analytics, Security Log audit timeline, CSV stream export, and role toggles</span></li>
+              <li><svg class="icon icon-sm bullet-icon"><use href="/assets/icons.svg#check"></use></svg><span>Transactional student deletion cleanup and strict self/admin lock safeguards</span></li>
+            </ul>
+            <a href="/login.html" class="btn btn-primary btn-sm">Sign in to Command Center</a>
+          </div>
+          <div class="role-preview role-preview-cmd" aria-hidden="true">
+            <div class="cmd-preview-side">
+              <div class="cmd-preview-brand">SIMS ADMIN</div>
+              <div class="cmd-preview-nav active">Overview</div>
+              <div class="cmd-preview-nav">Students</div>
+              <div class="cmd-preview-nav">Security log</div>
+            </div>
+            <div class="cmd-preview-body">
+              <div class="cmd-preview-kpis">
+                <div class="cmd-preview-kpi">
+                  <span>STUDENTS</span>
+                  <strong class="mono">14D</strong>
+                </div>
+                <div class="cmd-preview-kpi">
+                  <span>LOGINS</span>
+                  <strong class="mono cmd-amber-txt">LIVE</strong>
+                </div>
+                <div class="cmd-preview-kpi">
+                  <span>EXPORT</span>
+                  <strong class="mono cmd-cyan-txt">CSV</strong>
+                </div>
+              </div>
+              <div class="cmd-preview-bars">
+                <span class="cmd-bar b1"></span>
+                <span class="cmd-bar b2"></span>
+                <span class="cmd-bar b3"></span>
+                <span class="cmd-bar b4"></span>
+                <span class="cmd-bar b5"></span>
+                <span class="cmd-bar b6"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- How It Works -->
+    <section id="howItWorks" class="home-section container" aria-labelledby="howHeading">
+      <div class="section-head" data-reveal>
+        <span class="eyebrow">Workflow</span>
+        <h2 id="howHeading" class="section-h2">From registration to governance in three steps.</h2>
+      </div>
+
+      <div class="timeline-wrap" data-timeline-draw data-reveal>
+        <div class="timeline-track" aria-hidden="true">
+          <div class="timeline-track-fill"></div>
+        </div>
+        <div class="timeline-grid">
+          <article class="timeline-step">
+            <span class="step-badge mono">01</span>
+            <h3>Create a verified student profile</h3>
+            <p>Submit personal and academic details once. A Mongoose transaction writes both User and Student records atomically.</p>
+          </article>
+          <article class="timeline-step">
+            <span class="step-badge mono">02</span>
+            <h3>Sign in with RBAC &amp; photo setup</h3>
+            <p>Receive an HS256 token and land directly on your role dashboard to upload a verified photo and print your Digital ID Card.</p>
+          </article>
+          <article class="timeline-step">
+            <span class="step-badge mono">03</span>
+            <h3>Coordinate &amp; audit at scale</h3>
+            <p>Faculty review read-only rosters while admins govern roles, monitor failed login spikes, broadcast notices, and stream CSV reports.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Security Band -->
+    <section id="security" class="security-band" aria-labelledby="securityHeading">
+      <div class="container">
+        <div class="section-head security-head" data-reveal>
+          <span class="eyebrow">Defense in Depth</span>
+          <h2 id="securityHeading" class="section-h2">Every permission enforced server-side.</h2>
+          <p class="section-sub">The UI adapts by role, while Express middleware, Mongoose validators, and strict HTTP headers enforce the rules underneath.</p>
+        </div>
+
+        <div class="grid grid-4 security-grid">
+          <article class="security-card" data-reveal>
+            <div class="security-icon"><svg class="icon"><use href="/assets/icons.svg#key"></use></svg></div>
+            <h3>bcrypt hashing</h3>
+            <p>Salted pre-save password hooks and dummy-hash login comparison prevent plain-text exposure and enumeration timing leaks.</p>
+          </article>
+          <article class="security-card" data-reveal>
+            <div class="security-icon"><svg class="icon"><use href="/assets/icons.svg#shield"></use></svg></div>
+            <h3>JWT + live user check</h3>
+            <p>Signed HS256 tokens carry only id and role, while auth middleware verifies current role and active status in MongoDB.</p>
+          </article>
+          <article class="security-card" data-reveal>
+            <div class="security-icon"><svg class="icon"><use href="/assets/icons.svg#lock"></use></svg></div>
+            <h3>Role-based access</h3>
+            <p>Reusable allowRoles guards separate student edits, faculty directory reads, and protected admin operations cleanly.</p>
+          </article>
+          <article class="security-card" data-reveal>
+            <div class="security-icon"><svg class="icon"><use href="/assets/icons.svg#image"></use></svg></div>
+            <h3>Validated uploads</h3>
+            <p>Multer enforces a 2 MB limit, UUID filenames, magic-byte inspection for JPEG/PNG/WebP, and path-safe streaming.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Final Call to Action -->
+    <section class="home-section container" aria-labelledby="ctaHeading">
+      <div class="cta-banner" data-reveal>
+        <div>
+          <span class="eyebrow">Ready to explore</span>
+          <h2 id="ctaHeading" class="section-h2">Step into SIMS.</h2>
+          <p class="section-sub">Secure, role-based student records portal &mdash; register a student account or sign in with your institutional credentials.</p>
+        </div>
+        <div class="home-cta-row">
+          <a href="/register.html" class="btn btn-primary btn-lg">Register student</a>
+          <a href="/login.html" class="btn btn-secondary btn-lg">Sign in</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="home-footer">
+    <div class="container home-footer-grid">
+      <div>
+        <a href="/index.html" class="brand">
+          <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#graduation-cap"></use></svg></span>
+          <span>SIMS</span>
+        </a>
+        <p class="footer-note">SIMS &ndash; Student Information Management System. Secure, role-based student records portal built with strict CSP, Express, and MongoDB Atlas.</p>
+      </div>
+      <div>
+        <h3 class="footer-col-title">Product</h3>
+        <ul class="footer-links">
+          <li><a href="#features">Features</a></li>
+          <li><a href="#roles">Role Showcase</a></li>
+          <li><a href="#howItWorks">How it works</a></li>
+          <li><a href="#security">Security</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="footer-col-title">Portal</h3>
+        <ul class="footer-links">
+          <li><a href="/login.html">Sign In</a></li>
+          <li><a href="/register.html">Student Registration</a></li>
+          <li><a href="/dashboard.html">Student Portal</a></li>
+          <li><a href="/faculty.html">Faculty Directory</a></li>
+          <li><a href="/admin.html">Admin Command Center</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="footer-col-title">Project Info</h3>
+        <ul class="footer-links">
+          <li><a href="/api/health">Server Health JSON</a></li>
+          <li><span class="footer-meta-text">Node.js &middot; Express 4 &middot; Mongoose 8</span></li>
+          <li><span class="footer-meta-text">Helmet Strict CSP &middot; Same-Origin</span></li>
+          <li><span class="footer-meta-text">&copy; 2026 SIMS</span></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/js/config.js" defer></script>
+  <script src="/js/ui.js" defer></script>
+</body>
+</html>

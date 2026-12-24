@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Dashboard – SIMS</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="/assets/fonts/PlusJakartaSans-Variable.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/Inter-Variable.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body data-app="student">
+  <a href="#mainContent" class="skip-link">Skip to dashboard content</a>
+
+  <header class="app-header">
+    <div class="header-inner">
+      <a href="#home" class="brand">
+        <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#graduation-cap"></use></svg></span>
+        <span>SIMS</span>
+      </a>
+
+      <div class="header-actions">
+        <div class="header-pills">
+          <span class="pill-chip">Student</span>
+          <span id="headerYearPill" class="pill-chip hidden">Year -</span>
+          <span id="headerStatusPill" class="pill-chip">
+            <span id="headerStatusDot" class="status-dot pulsing"></span>
+            <span id="headerStatusText">Active</span>
+          </span>
+        </div>
+
+        <button type="button" class="cmd-trigger" data-cmd-open aria-label="Open command palette">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#search"></use></svg>
+          <span class="cmd-trigger-label">Quick Jump</span>
+          <span class="kbd">Ctrl+K</span>
+        </button>
+
+        <div class="menu-wrap">
+          <button type="button" id="bellBtn" class="icon-btn" aria-label="Notifications" aria-expanded="false">
+            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#bell"></use></svg>
+            <span id="bellBadge" class="bell-badge hidden">0</span>
+          </button>
+
+          <div id="bellPopover" class="popover hidden" role="region" aria-label="Recent announcements">
+            <div class="popover-head">
+              <strong>Announcements</strong>
+              <button type="button" id="bellViewAllBtn" class="btn btn-ghost btn-sm">View all</button>
+            </div>
+            <div id="bellList"></div>
+          </div>
+        </div>
+
+        <button type="button" class="icon-btn" data-theme-toggle aria-label="Toggle color theme">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#moon"></use></svg>
+        </button>
+
+        <div class="menu-wrap">
+          <button type="button" id="userMenuBtn" class="btn btn-secondary btn-sm" aria-expanded="false" aria-label="Open account menu">
+            <span id="headerAvatarWrap"></span>
+            <span id="headerUserName" class="cmd-trigger-label">Account</span>
+          </button>
+
+          <div id="userMenu" class="popover sm hidden" role="menu">
+            <div class="popover-head">
+              <div>
+                <strong id="menuUserName">-</strong>
+                <div class="eyebrow">Student</div>
+              </div>
+            </div>
+            <button type="button" id="menuProfileBtn" class="popover-item" role="menuitem">
+              <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#user"></use></svg>
+              <span>My profile</span>
+            </button>
+            <button type="button" id="menuPasswordBtn" class="popover-item" role="menuitem">
+              <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#key"></use></svg>
+              <span>Change password</span>
+            </button>
+            <button type="button" class="popover-item" data-theme-toggle role="menuitem">
+              <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#moon"></use></svg>
+              <span data-theme-label>Dark mode</span>
+            </button>
+            <div class="popover-divider"></div>
+            <button type="button" id="logoutBtn" class="popover-item danger" role="menuitem">
+              <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#logout"></use></svg>
+              <span>Log out</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="mainContent" class="container">
+    <div id="loadingSkeleton" aria-busy="true" aria-label="Loading student dashboard">
+      <div class="skeleton skeleton-card"></div>
+      <div class="module-grid section-gap">
+        <div class="skeleton skeleton-card"></div>
+        <div class="skeleton skeleton-card"></div>
+        <div class="skeleton skeleton-card"></div>
+      </div>
+    </div>
+
+    <div id="dashboardApp" class="hidden">
+      <!-- HOME VIEW -->
+      <section id="viewHome" aria-labelledby="greetingHeading">
+        <div class="hero-banner">
+          <div class="hero-orb hero-orb-1" aria-hidden="true"></div>
+          <div class="hero-orb hero-orb-2" aria-hidden="true"></div>
+          <div class="hero-inner hero-flex">
+            <div class="hero-profile">
+              <div id="homeAvatarWrap"></div>
+              <div>
+                <h1 id="greetingHeading" class="hero-title">Welcome back</h1>
+                <p id="greetingEmail" class="hero-sub">-</p>
+                <div class="hero-chips">
+                  <span class="hero-chip">
+                    <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#id-card"></use></svg>
+                    <span id="heroRegChip">-</span>
+                  </span>
+                  <span class="hero-chip">
+                    <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#building"></use></svg>
+                    <span id="heroDeptChip">-</span>
+                  </span>
+                  <span class="hero-chip">
+                    <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#graduation-cap"></use></svg>
+                    <span id="heroYearChip">-</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="hero-clock">
+              <div id="liveClockTime" class="clock-time tabular">--:--:--</div>
+              <div id="liveClockDate" class="clock-date">-</div>
+            </div>
+          </div>
+
+          <div class="glass-strip">
+            <div class="glass-metric">
+              <div class="ring-wrap" aria-label="Profile completeness">
+                <svg class="ring-svg" viewBox="0 0 44 44" aria-hidden="true">
+                  <circle class="ring-bg" cx="22" cy="22" r="18"></circle>
+                  <circle id="completenessCircle" class="ring-fg" cx="22" cy="22" r="18"></circle>
+                </svg>
+                <span id="completenessPct" class="ring-text tabular">0%</span>
+              </div>
+              <div>
+                <div class="glass-metric-label">Profile Completeness</div>
+                <div id="completenessHint" class="glass-metric-val">Checking...</div>
+              </div>
+            </div>
+
+            <div class="glass-metric">
+              <span class="tile tile-sun">
+                <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#bell"></use></svg>
+              </span>
+              <div>
+                <div class="glass-metric-label">Announcements</div>
+                <div id="stripUnreadVal" class="glass-metric-val tabular">0 unread</div>
+              </div>
+            </div>
+
+            <div class="glass-metric">
+              <span class="tile tile-teal">
+                <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#activity"></use></svg>
+              </span>
+              <div>
+                <div class="glass-metric-label">Last Sign-In</div>
+                <div id="stripLastLoginVal" class="glass-metric-val tabular">-</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h2 class="sr-only">Student Modules</h2>
+        <div id="homeModuleGrid" class="module-grid stagger-list">
+          <a href="#basic-details" class="module-card">
+            <span class="tile tile-teal">
+              <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#user"></use></svg>
+            </span>
+            <div>
+              <div class="mod-title-row"><h3 class="mod-title">Basic Details</h3></div>
+              <p class="mod-sub">Full profile, completeness &amp; records</p>
+            </div>
+            <svg class="icon mod-chevron" aria-hidden="true"><use href="/assets/icons.svg#chevron-right"></use></svg>
+          </a>
+
+          <a href="#edit-profile" class="module-card">
+            <span class="tile tile-coral">
+              <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#edit"></use></svg>
+            </span>
+            <div>
+              <div class="mod-title-row"><h3 class="mod-title">Edit Profile</h3></div>
+              <p class="mod-sub">Update name, phone, and address</p>
+            </div>
+            <svg class="icon mod-chevron" aria-hidden="true"><use href="/assets/icons.svg#chevron-right"></use></svg>
+          </a>
+
+          <a href="#photo" class="module-card">
+            <span class="tile tile-sun">
+              <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#image"></use></svg>
+            </span>
+            <div>
+              <div class="mod-title-row"><h3 class="mod-title">Photo</h3></div>
+              <p class="mod-sub">Upload or replace profile portrait</p>
+            </div>
+            <svg class="icon mod-chevron" aria-hidden="true"><use href="/assets/icons.svg#chevron-right"></use></svg>
+          </a>
+
+          <a href="#announcements" class="module-card">
+            <span class="tile tile-sky">
+              <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#megaphone"></use></svg>
+            </span>
+            <div>
+              <div class="mod-title-row">
+                <h3 class="mod-title">Announcements</h3>
+                <span id="moduleUnreadBadge" class="badge badge-unread hidden">0</span>
+              </div>
+              <p class="mod-sub">Campus notices &amp; updates</p>
+            </div>
+            <svg class="icon mod-chevron" aria-hidden="true"><use href="/assets/icons.svg#chevron-right"></use></svg>
+          </a>
+
+          <a href="#activity" class="module-card">
+            <span class="tile tile-violet">
+              <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#activity"></use></svg>
+            </span>
+            <div>
+              <div class="mod-title-row"><h3 class="mod-title">Login Activity</h3></div>
+              <p class="mod-sub">Last 10 sign-in events &amp; IPs</p>
+            </div>
+            <svg class="icon mod-chevron" aria-hidden="true"><use href="/assets/icons.svg#chevron-right"></use></svg>
+          </a>
+
+          <a href="#security" class="module-card">
+            <span class="tile tile-lime">
+              <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#shield"></use></svg>
+            </span>
+            <div>
+              <div class="mod-title-row"><h3 class="mod-title">Security</h3></div>
+              <p class="mod-sub">Change password &amp; safety</p>
+            </div>
+            <svg class="icon mod-chevron" aria-hidden="true"><use href="/assets/icons.svg#chevron-right"></use></svg>
+          </a>
+
+          <!-- Featured full-width 7th card with mini ID preview -->
+          <a href="#id-card" class="module-card module-card-featured">
+            <div class="module-featured-left">
+              <span class="tile tile-ink">
+                <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#id-card"></use></svg>
+              </span>
+              <div>
+                <div class="mod-title-row">
+                  <h3 class="mod-title">Digital ID Card</h3>
+                  <span class="badge badge-info">Printable</span>
+                </div>
+                <p class="mod-sub">Official student identity card with credit-card print layout</p>
+              </div>
+            </div>
+
+            <div class="module-featured-right" aria-hidden="true">
+              <div class="mini-id-card">
+                <div class="mini-id-strip">
+                  <span>SIMS</span>
+                  <span>STUDENT</span>
+                </div>
+                <div class="mini-id-body">
+                  <div id="miniFeatAvatarWrap"></div>
+                  <div class="mini-id-meta">
+                    <strong id="miniFeatName">-</strong>
+                    <span id="miniFeatReg">-</span>
+                  </div>
+                </div>
+              </div>
+              <svg class="icon mod-chevron" aria-hidden="true"><use href="/assets/icons.svg#chevron-right"></use></svg>
+            </div>
+          </a>
+        </div>
+      </section>
+
+      <!-- SUB-VIEW SHELL -->
+      <section id="viewSubShell" class="hidden">
+        <div class="subview-bar">
+          <div class="subview-left">
+            <button type="button" id="subviewBackBtn" class="btn btn-secondary btn-sm">
+              <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#arrow-left"></use></svg>
+              <span>Back</span>
+            </button>
+            <span id="subviewTile" class="tile tile-teal">
+              <svg id="subviewTileIcon" class="icon" aria-hidden="true"><use href="/assets/icons.svg#user"></use></svg>
+            </span>
+            <div>
+              <h1 id="subviewTitle" class="subview-title">-</h1>
+              <p id="subviewSubtitle" class="subview-sub">-</p>
+            </div>
+          </div>
+          <span id="subviewStatusPill" class="badge badge-active">Active</span>
+        </div>
+
+        <!-- Cover Header (shared by Basic Details, Edit Profile, Photo) -->
+        <div id="profileCoverCard" class="profile-cover-card hidden">
+          <div class="profile-cover">
+            <div class="hero-orb hero-orb-1" aria-hidden="true"></div>
+            <div class="hero-orb hero-orb-2" aria-hidden="true"></div>
+          </div>
+
+          <div class="profile-cover-body">
+            <div class="profile-cover-id">
+              <div class="profile-avatar-anchor">
+                <div id="coverAvatarWrap"></div>
+                <button
+                  type="button"
+                  id="coverCameraBtn"
+                  class="avatar-cam-btn"
+                  aria-label="Change profile photo"
+                  data-tooltip="Change photo"
+                >
+                  <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#camera"></use></svg>
+                </button>
+              </div>
+
+              <div>
+                <h2 id="coverName" class="profile-cover-name">-</h2>
+                <div class="profile-cover-pills">
+                  <span class="badge badge-student">Student</span>
+                  <span id="coverStatusPill" class="pill-chip">
+                    <span id="coverStatusDot" class="status-dot pulsing"></span>
+                    <span id="coverStatusText">Active</span>
+                  </span>
+                  <button type="button" id="copyRegBtn" class="copy-chip" aria-label="Copy registration number">
+                    <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#id-card"></use></svg>
+                    <span id="coverRegText">-</span>
+                    <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#copy"></use></svg>
+                  </button>
+                  <button type="button" id="copyEmailBtn" class="copy-chip" aria-label="Copy college email">
+                    <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#mail"></use></svg>
+                    <span id="coverEmailText">-</span>
+                    <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#copy"></use></svg>
+                  </button>
+                  <span id="coverDeptChip" class="pill-chip">-</span>
+                  <span id="coverYearChip" class="pill-chip">Year -</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Profile Tabs with sliding underline -->
+          <div id="profileTabBar" class="profile-tab-bar" role="tablist" aria-label="Profile sections">
+            <button type="button" class="profile-tab active" data-ptab="overview" role="tab" aria-selected="true">Overview</button>
+            <button type="button" class="profile-tab" data-ptab="academic" role="tab" aria-selected="false">Academic</button>
+            <button type="button" class="profile-tab" data-ptab="contact" role="tab" aria-selected="false">Contact</button>
+            <button type="button" class="profile-tab" data-ptab="account" role="tab" aria-selected="false">Account</button>
+            <span id="profileTabIndicator" class="profile-tab-indicator" aria-hidden="true"></span>
+          </div>
+        </div>
+
+        <!-- Compact Banner (for Announcements, Activity, Security, ID Card) -->
+        <div id="compactHeroBanner" class="hero-banner compact hidden">
+          <div class="hero-inner hero-profile">
+            <div id="subviewAvatarWrap"></div>
+            <div>
+              <strong id="subviewHeroName">-</strong>
+              <div class="hero-chips">
+                <span id="subviewChipReg" class="hero-chip">-</span>
+                <span id="subviewChipDept" class="hero-chip">-</span>
+                <span id="subviewChipYear" class="hero-chip">-</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 1. PREMIUM PROFILE VIEW (Main column + Right sidebar) -->
+        <div id="panelBasicDetails" class="hidden profile-layout">
+          <div id="profileMainCol" class="profile-stack stagger-list">
+            <!-- Personal Card -->
+            <article id="pCardPersonal" class="card card-flush">
+              <div class="card-strip strip-teal">
+                <div class="action-group">
+                  <span class="detail-icon c-teal"><svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#user"></use></svg></span>
+                  <h2 class="card-title">Personal</h2>
+                </div>
+                <button type="button" id="personalEditBtn" class="btn btn-secondary btn-sm">Edit</button>
+              </div>
+              <div class="card-body field-grid-2">
+                <div class="field-cell">
+                  <span class="detail-icon c-teal"><svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#user"></use></svg></span>
+                  <div class="detail-content">
+                    <div class="detail-label-row"><span class="eyebrow">Full Name</span></div>
+                    <div id="bdName" class="detail-value-lg">-</div>
+                  </div>
+                </div>
+                <div class="field-cell">
+                  <span class="detail-icon c-teal"><svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#mail"></use></svg></span>
+                  <div class="detail-content">
+                    <div class="detail-label-row">
+                      <span class="eyebrow">College Email</span>
+                      <span data-tooltip="Managed by administration" tabindex="0" aria-label="Managed by administration">
+                        <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#lock"></use></svg>
+                      </span>
+                    </div>
+                    <div id="bdEmail" class="detail-value-lg">-</div>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- Academic Card -->
+            <article id="pCardAcademic" class="card card-flush">
+              <div class="card-strip strip-violet">
+                <div class="action-group">
+                  <span class="detail-icon c-violet"><svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#graduation-cap"></use></svg></span>
+                  <h2 class="card-title">Academic</h2>
+                </div>
+                <span class="badge badge-info">Verified</span>
+              </div>
+              <div class="card-body field-grid-2">
+                <div class="field-cell">
+                  <span class="detail-icon c-violet"><svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#id-card"></use></svg></span>
+                  <div class="detail-content">
+                    <div class="detail-label-row">
+                      <span class="eyebrow">Registration No.</span>
+                      <span data-tooltip="Managed by administration" tabindex="0" aria-label="Managed by administration">
+                        <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#lock"></use></svg>
+                      </span>
+                    </div>
+                    <div id="bdRegNo" class="detail-value-lg">-</div>
+                  </div>
+                </div>
+                <div class="field-cell">
+                  <span class="detail-icon c-violet"><svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#building"></use></svg></span>
+                  <div class="detail-content">
+                    <div class="detail-label-row">
+                      <span class="eyebrow">Department</span>
+                      <span data-tooltip="Managed by administration" tabindex="0" aria-label="Managed by administration">
+                        <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#lock"></use></svg>
+                      </span>
+                    </div>
+                    <div id="bdDepartment" class="detail-value-lg">-</div>
+                  </div>
+                </div>
+                <div class="field-cell">
+                  <span class="detail-icon c-pink"><svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#graduation-cap"></use></svg></span>
+                  <div class="detail-content">
+                    <div class="detail-label-row">
+                      <span class="eyebrow">Academic Year</span>
+                      <span data-tooltip="Managed by administration" tabindex="0" aria-label="Managed by administration">
+                        <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#lock"></use></svg>
+                      </span>
+                    </div>
+                    <div id="bdYear" class="detail-value-lg">-</div>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- Contact Card -->
+            <article id="pCardContact" class="card card-flush">
+              <div class="card-strip strip-teal">
+                <div class="action-group">
+                  <span class="detail-icon c-teal"><svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#phone"></use></svg></span>
+                  <h2 class="card-title">Contact</h2>
+                </div>
+                <button type="button" id="contactEditBtn" class="btn btn-secondary btn-sm">Update</button>
+              </div>
+              <div class="card-body field-grid-2">
+                <div class="field-cell">
+                  <span class="detail-icon c-teal"><svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#phone"></use></svg></span>
+                  <div class="detail-content">
+                    <div class="detail-label-row"><span class="eyebrow">Phone Number</span></div>
+                    <div id="bdPhone" class="detail-value-lg">-</div>
+                  </div>
+                </div>
+                <div class="field-cell">
+                  <span class="detail-icon c-teal"><svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#map-pin"></use></svg></span>
+                  <div class="detail-content">
+                    <div class="detail-label-row"><span class="eyebrow">Address</span></div>
+                    <div class="detail-value-lg">
+                      <span id="bdAddress">-</span>
+                      <button type="button" id="bdAddAddressBtn" class="inline-action-link hidden">Add</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- Account Card -->
+            <article id="pCardAccount" class="card card-flush">
+              <div class="card-strip strip-amber">
+                <div class="action-group">
+                  <span class="detail-icon c-pink"><svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#shield"></use></svg></span>
+                  <h2 class="card-title">Account</h2>
+                </div>
+                <span class="badge badge-active">Verified</span>
+              </div>
+              <div class="card-body field-grid-2">
+                <div class="field-cell">
+                  <span class="detail-icon c-coral"><svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#user"></use></svg></span>
+                  <div class="detail-content">
+                    <div class="detail-label-row">
+                      <span class="eyebrow">Role</span>
+                      <span data-tooltip="Managed by administration" tabindex="0" aria-label="Managed by administration">
+                        <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#lock"></use></svg>
+                      </span>
+                    </div>
+                    <div id="bdRole" class="detail-value-lg">Student</div>
+                  </div>
+                </div>
+                <div class="field-cell">
+                  <span class="detail-icon c-teal"><svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#shield"></use></svg></span>
+                  <div class="detail-content">
+                    <div class="detail-label-row">
+                      <span class="eyebrow">Status</span>
+                      <span data-tooltip="Managed by administration" tabindex="0" aria-label="Managed by administration">
+                        <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#lock"></use></svg>
+                      </span>
+                    </div>
+                    <div id="bdStatus" class="detail-value-lg">Active</div>
+                  </div>
+                </div>
+                <div class="field-cell">
+                  <span class="detail-icon c-violet"><svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#calendar"></use></svg></span>
+                  <div class="detail-content">
+                    <div class="detail-label-row">
+                      <span class="eyebrow">Member Since</span>
+                      <span data-tooltip="Account creation date" tabindex="0" aria-label="Read-only field">
+                        <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#lock"></use></svg>
+                      </span>
+                    </div>
+                    <div id="bdCreatedAt" class="detail-value-lg">-</div>
+                  </div>
+                </div>
+                <div class="field-cell">
+                  <span class="detail-icon c-teal"><svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#activity"></use></svg></span>
+                  <div class="detail-content">
+                    <div class="detail-label-row"><span class="eyebrow">Last Sign-In</span></div>
+                    <div id="bdLastLogin" class="detail-value-lg">-</div>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <!-- Right Sidebar -->
+          <aside class="profile-stack stagger-list" aria-label="Profile tools and summaries">
+            <article class="card">
+              <div class="stat-top">
+                <div>
+                  <h2 class="card-title">Profile Completeness</h2>
+                  <p id="sideCompHint" class="card-subtitle">Checking...</p>
+                </div>
+                <div class="ring-wrap ring-surface">
+                  <svg class="ring-svg" viewBox="0 0 44 44" aria-hidden="true">
+                    <circle class="ring-bg" cx="22" cy="22" r="18"></circle>
+                    <circle id="sideCompCircle" class="ring-fg" cx="22" cy="22" r="18"></circle>
+                  </svg>
+                  <span id="sideCompPct" class="ring-text tabular">0%</span>
+                </div>
+              </div>
+              <ul id="compChecklist" class="checklist"></ul>
+            </article>
+
+            <article class="card">
+              <div class="modal-header">
+                <h2 class="card-title">Digital ID Preview</h2>
+                <button type="button" id="sidePrintIdBtn" class="btn btn-secondary btn-sm">View / Print</button>
+              </div>
+              <div class="mini-id-card">
+                <div class="mini-id-strip">
+                  <span>SIMS</span>
+                  <span>STUDENT ID</span>
+                </div>
+                <div class="mini-id-body">
+                  <div id="sideMiniAvatarWrap"></div>
+                  <div class="mini-id-meta">
+                    <strong id="sideMiniName">-</strong>
+                    <span id="sideMiniReg">-</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <article class="card">
+              <h2 class="card-title">Quick Actions</h2>
+              <div class="profile-stack section-gap">
+                <button type="button" id="qaEditBtn" class="btn btn-secondary btn-full">Edit profile</button>
+                <button type="button" id="qaPhotoBtn" class="btn btn-secondary btn-full">Change photo</button>
+                <button type="button" id="qaPwBtn" class="btn btn-secondary btn-full">Change password</button>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="modal-header">
+                <h2 class="card-title">Recent Logins</h2>
+                <button type="button" id="sideAllActivityBtn" class="btn btn-ghost btn-sm">All</button>
+              </div>
+              <div id="sideLoginList" class="timeline"></div>
+            </article>
+          </aside>
+        </div>
+
+        <!-- 2. Edit Profile -->
+        <article id="panelEditProfile" class="hidden card card-flush">
+          <div class="card-strip strip-violet">
+            <div>
+              <h2 class="card-title">Edit Contact Details</h2>
+              <p class="card-subtitle">Only name, phone, and address can be modified by students.</p>
+            </div>
+          </div>
+          <div class="card-body">
+            <form id="editProfileForm" novalidate>
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="editName">Full Name</label>
+                  <input type="text" id="editName" name="name" maxlength="100" required />
+                  <div class="field-error" data-error-for="name"></div>
+                </div>
+                <div class="form-group">
+                  <label for="editPhone">Phone Number</label>
+                  <input type="tel" id="editPhone" name="phone" maxlength="16" required />
+                  <div class="field-error" data-error-for="phone"></div>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="editAddress">Address</label>
+                <textarea id="editAddress" name="address" maxlength="300"></textarea>
+                <div class="field-error" data-error-for="address"></div>
+              </div>
+
+              <div class="action-group">
+                <button type="submit" id="saveProfileBtn" class="btn btn-primary">
+                  <span class="btn-label">Save Changes</span>
+                </button>
+                <button type="button" id="resetProfileBtn" class="btn btn-secondary">Discard</button>
+              </div>
+            </form>
+          </div>
+        </article>
+
+        <!-- 3. Photo Upload -->
+        <article id="panelPhoto" class="hidden card">
+          <div class="grid grid-2">
+            <div class="empty-state">
+              <div id="photoPreviewWrap"></div>
+              <p class="card-subtitle">Displayed across your profile, header, and Digital Campus ID</p>
+              <div id="photoUploadDoneWrap" class="hidden">
+                <svg class="check-draw-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="Upload verified">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <path class="check-draw-path" d="m8 12.5 2.5 2.5L16 9.5"></path>
+                </svg>
+              </div>
+            </div>
+
+            <form id="photoForm" novalidate>
+              <div id="photoDropzone" class="dropzone" tabindex="0" role="button" aria-label="Select or drop a profile photo">
+                <svg class="icon icon-lg" aria-hidden="true"><use href="/assets/icons.svg#upload"></use></svg>
+                <p class="dropzone-title">Drag &amp; drop an image or click to browse</p>
+                <p class="form-hint">JPEG, PNG, or WebP up to 2 MB</p>
+              </div>
+              <label for="photoInput" class="sr-only">Choose photo file</label>
+              <input
+                type="file"
+                id="photoInput"
+                name="photo"
+                class="sr-only"
+                accept="image/jpeg,image/png,image/webp"
+              />
+              <div id="selectedFileName" class="form-hint">No new file selected</div>
+              <div class="field-error" data-error-for="photo"></div>
+
+              <div id="uploadProgressWrap" class="hidden action-group section-gap">
+                <div class="ring-wrap ring-surface">
+                  <svg class="ring-svg" viewBox="0 0 44 44" aria-hidden="true">
+                    <circle class="ring-bg" cx="22" cy="22" r="18"></circle>
+                    <circle id="uploadRingFg" class="ring-fg" cx="22" cy="22" r="18"></circle>
+                  </svg>
+                  <span id="uploadRingPct" class="ring-text tabular">0%</span>
+                </div>
+                <span id="uploadProgressLabel" class="card-subtitle">Validating &amp; saving photo...</span>
+              </div>
+
+              <div class="section-gap">
+                <button type="submit" id="uploadPhotoBtn" class="btn btn-primary">
+                  <span class="btn-label">Upload Photo</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </article>
+
+        <!-- 4. Announcements -->
+        <article id="panelAnnouncements" class="hidden card">
+          <div id="announcementsFeed" class="stagger-list"></div>
+        </article>
+
+        <!-- 5. Login Activity -->
+        <article id="panelActivity" class="hidden card">
+          <div id="activityTimeline" class="timeline stagger-list"></div>
+        </article>
+
+        <!-- 6. Security (Change Password) -->
+        <article id="panelSecurity" class="hidden card">
+          <form id="changePasswordForm" novalidate>
+            <div class="form-group">
+              <label for="currentPassword">Current Password</label>
+              <div class="password-wrap">
+                <input type="password" id="currentPassword" name="currentPassword" autocomplete="current-password" required />
+                <button type="button" id="toggleCurPwBtn" class="password-eye" aria-label="Show current password" aria-pressed="false">
+                  <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#eye"></use></svg>
+                </button>
+              </div>
+              <div class="field-error" data-error-for="currentPassword"></div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label for="newPassword">New Password</label>
+                <div class="password-wrap">
+                  <input type="password" id="newPassword" name="newPassword" autocomplete="new-password" maxlength="72" required />
+                  <button type="button" id="toggleNewPwBtn" class="password-eye" aria-label="Show new password" aria-pressed="false">
+                    <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#eye"></use></svg>
+                  </button>
+                </div>
+                <div id="secStrengthBox" class="strength-box" data-score="0">
+                  <div class="strength-bars" aria-hidden="true">
+                    <span class="strength-seg"></span>
+                    <span class="strength-seg"></span>
+                    <span class="strength-seg"></span>
+                    <span class="strength-seg"></span>
+                  </div>
+                  <span id="secStrengthLabel" class="strength-label">Enter a new password</span>
+                  <ul class="rule-list">
+                    <li id="secRuleLength" class="rule-item">8–72 characters</li>
+                    <li id="secRuleLetter" class="rule-item">At least 1 letter</li>
+                    <li id="secRuleNumber" class="rule-item">At least 1 number</li>
+                    <li id="secRuleBonus" class="rule-item">12+ chars &amp; symbol</li>
+                  </ul>
+                </div>
+                <div class="field-error" data-error-for="newPassword"></div>
+              </div>
+
+              <div class="form-group">
+                <label for="confirmNewPassword">Confirm New Password</label>
+                <div class="password-wrap">
+                  <input type="password" id="confirmNewPassword" name="confirmPassword" autocomplete="new-password" maxlength="72" required />
+                  <button type="button" id="toggleConfirmNewPwBtn" class="password-eye" aria-label="Show confirm password" aria-pressed="false">
+                    <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#eye"></use></svg>
+                  </button>
+                </div>
+                <div class="field-error" data-error-for="confirmPassword"></div>
+              </div>
+            </div>
+
+            <button type="submit" id="changePwBtn" class="btn btn-primary">
+              <span class="btn-label">Update Password</span>
+            </button>
+          </form>
+        </article>
+
+        <!-- 7. Digital ID Card -->
+        <article id="panelIdCard" class="hidden card">
+          <div class="modal-header">
+            <div>
+              <h2 class="card-title">Digital Campus ID Card</h2>
+              <p class="card-subtitle">Standard credit-card proportions when printed</p>
+            </div>
+            <button type="button" id="printIdBtn" class="btn btn-primary btn-sm">
+              <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#printer"></use></svg>
+              <span>Print ID Card</span>
+            </button>
+          </div>
+
+          <div id="digitalIdPrintCard" class="id-card-frame">
+            <div class="id-card-strip">
+              <div class="brand">
+                <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#graduation-cap"></use></svg></span>
+                <span>SIMS</span>
+              </div>
+              <span class="hero-chip">STUDENT ID</span>
+            </div>
+            <div class="id-card-body">
+              <div id="idCardAvatarWrap"></div>
+              <div class="id-card-meta">
+                <strong id="idCardName">-</strong>
+                <span id="idCardRegNo" class="eyebrow">-</span>
+                <span id="idCardDept">-</span>
+                <span id="idCardYear">-</span>
+                <span id="idCardIssued" class="form-hint">Issued: -</span>
+              </div>
+              <div id="idCardQrWrap" class="id-qr-wrap" aria-label="Student ID QR code"></div>
+            </div>
+            <div class="id-card-qr-footer">
+              <span>Scan QR code for student details</span>
+              <span id="idCardStatusTag" class="badge badge-active">Active</span>
+            </div>
+          </div>
+        </article>
+      </section>
+    </div>
+  </main>
+
+  <!-- Unsaved Changes Dialog -->
+  <div id="unsavedBackdrop" class="backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="unsavedTitle">
+    <div id="unsavedModal" class="modal">
+      <div class="modal-header">
+        <h2 id="unsavedTitle" class="card-title">Unsaved Changes</h2>
+      </div>
+      <p>You have unsaved edits on your profile. Discard changes and leave this view?</p>
+      <div class="modal-footer">
+        <button type="button" id="stayEditingBtn" class="btn btn-secondary">Keep Editing</button>
+        <button type="button" id="discardLeaveBtn" class="btn btn-danger">Discard &amp; Leave</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Command Palette -->
+  <div id="cmdPaletteBackdrop" class="backdrop hidden" role="dialog" aria-modal="true" aria-label="Command palette">
+    <div id="cmdPaletteModal" class="modal cmd-modal">
+      <div class="cmd-input-row">
+        <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#search"></use></svg>
+        <label for="cmdPaletteInput" class="sr-only">Search commands</label>
+        <input id="cmdPaletteInput" class="cmd-input" type="search" placeholder="Type a command or module..." />
+        <span class="kbd">ESC</span>
+      </div>
+      <div id="cmdPaletteList" class="cmd-list" role="listbox"></div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    SIMS &middot; Student Portal
+  </footer>
+
+  <script src="/js/config.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/qr.js"></script>
+  <script src="/js/dashboard.js"></script>
+</body>
+</html>

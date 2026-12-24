@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Faculty Portal – SIMS</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="/assets/fonts/PlusJakartaSans-Variable.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/Inter-Variable.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body data-app="student">
+  <a href="#mainContent" class="skip-link">Skip to faculty portal</a>
+
+  <header class="app-header">
+    <div class="header-inner">
+      <a href="/faculty.html" class="brand">
+        <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#graduation-cap"></use></svg></span>
+        <span>SIMS</span>
+      </a>
+
+      <div class="header-actions">
+        <div class="header-pills">
+          <span class="pill-chip">Faculty</span>
+          <span class="pill-chip">
+            <span class="status-dot"></span>
+            <span>Read-Only</span>
+          </span>
+        </div>
+
+        <button type="button" class="cmd-trigger" data-cmd-open aria-label="Search students or jump to command">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#search"></use></svg>
+          <span class="cmd-trigger-label">Search students...</span>
+          <span class="kbd">Ctrl+K</span>
+        </button>
+
+        <div class="menu-wrap">
+          <button type="button" id="bellBtn" class="icon-btn" aria-label="Notifications" aria-expanded="false">
+            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#bell"></use></svg>
+            <span id="bellBadge" class="bell-badge hidden">0</span>
+          </button>
+          <div id="bellPopover" class="popover hidden" role="region" aria-label="Recent announcements">
+            <div class="popover-head">
+              <strong>Announcements</strong>
+              <button type="button" id="bellGoAnnBtn" class="btn btn-ghost btn-sm">Open</button>
+            </div>
+            <div id="bellList"></div>
+          </div>
+        </div>
+
+        <button type="button" class="icon-btn" data-theme-toggle aria-label="Toggle color theme">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#moon"></use></svg>
+        </button>
+
+        <div class="menu-wrap">
+          <button type="button" id="userMenuBtn" class="btn btn-secondary btn-sm" aria-expanded="false" aria-label="Open account menu">
+            <span id="headerAvatarWrap"></span>
+            <span id="headerUserName" class="cmd-trigger-label">Faculty</span>
+          </button>
+
+          <div id="userMenu" class="popover sm hidden" role="menu">
+            <div class="popover-head">
+              <div>
+                <strong id="menuUserName">-</strong>
+                <div class="eyebrow">Faculty</div>
+              </div>
+            </div>
+            <button type="button" id="menuFacProfileBtn" class="popover-item" role="menuitem">
+              <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#user"></use></svg>
+              <span>My Profile</span>
+            </button>
+            <button type="button" id="menuChangePwBtn" class="popover-item" role="menuitem">
+              <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#key"></use></svg>
+              <span>Change password</span>
+            </button>
+            <button type="button" class="popover-item" data-theme-toggle role="menuitem">
+              <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#moon"></use></svg>
+              <span data-theme-label>Dark mode</span>
+            </button>
+            <div class="popover-divider"></div>
+            <button type="button" id="logoutBtn" class="popover-item danger" role="menuitem">
+              <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#logout"></use></svg>
+              <span>Log out</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="mainContent" class="container">
+    <div id="loadingSkeleton" aria-busy="true" aria-label="Loading faculty portal">
+      <div class="skeleton skeleton-card"></div>
+      <div class="skeleton skeleton-card section-gap"></div>
+    </div>
+
+    <div id="facultyContent" class="hidden">
+      <datalist id="facDeptDatalist"></datalist>
+
+      <section class="hero-banner compact" aria-labelledby="facultyHeroHeading">
+        <span class="hero-orb hero-orb-1" aria-hidden="true"></span>
+        <span class="hero-orb hero-orb-2" aria-hidden="true"></span>
+        <div class="hero-inner">
+          <div class="hero-flex">
+            <div class="hero-profile">
+              <div id="heroAvatarWrap"></div>
+              <div>
+                <h1 id="facultyHeroHeading" class="hero-title">-</h1>
+                <p id="facultyEmail" class="hero-sub">-</p>
+                <div class="hero-chips">
+                  <span class="hero-chip">
+                    <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#shield"></use></svg>
+                    <span>Faculty Read-Only Directory</span>
+                  </span>
+                  <span class="hero-chip">
+                    <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#lock"></use></svg>
+                    <span>Student Addresses Protected</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div class="action-group">
+              <button type="button" id="heroPublishAnnBtn" class="btn btn-hero-light btn-sm">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#megaphone"></use></svg>
+                <span>Publish Notice</span>
+              </button>
+              <button type="button" id="heroRefreshBtn" class="btn btn-hero-outline btn-sm" aria-label="Refresh directory">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#refresh"></use></svg>
+                <span>Refresh</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="glass-strip glass-strip-4">
+            <div class="glass-metric">
+              <span class="tile tile-sm tile-teal" aria-hidden="true">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#users"></use></svg>
+              </span>
+              <div>
+                <div class="glass-metric-label">Enrolled Students</div>
+                <div id="totalStudentsCount" class="glass-metric-val tabular">0</div>
+              </div>
+            </div>
+            <div class="glass-metric">
+              <span class="tile tile-sm tile-sky" aria-hidden="true">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#search"></use></svg>
+              </span>
+              <div>
+                <div class="glass-metric-label">Matching Query</div>
+                <div id="heroVisibleMetric" class="glass-metric-val tabular">0</div>
+              </div>
+            </div>
+            <div class="glass-metric">
+              <span class="tile tile-sm tile-lime" aria-hidden="true">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#check"></use></svg>
+              </span>
+              <div>
+                <div class="glass-metric-label">Page Status</div>
+                <div id="heroActiveMetric" class="glass-metric-val tabular">-</div>
+              </div>
+            </div>
+            <div class="glass-metric">
+              <span class="tile tile-sm tile-sun" aria-hidden="true">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#bell"></use></svg>
+              </span>
+              <div>
+                <div class="glass-metric-label">Campus Notices</div>
+                <div id="heroAnnMetric" class="glass-metric-val tabular">0</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="subview-bar" role="tablist" aria-label="Faculty sections">
+        <div class="action-group">
+          <button type="button" id="tabDirBtn" class="btn btn-primary btn-sm" role="tab" aria-selected="true">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#users"></use></svg>
+            <span>Student Directory</span>
+          </button>
+          <button type="button" id="tabAnnBtn" class="btn btn-secondary btn-sm" role="tab" aria-selected="false">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#megaphone"></use></svg>
+            <span>Announcements</span>
+            <span id="tabAnnBadge" class="badge badge-unread hidden">0</span>
+          </button>
+          <button type="button" id="tabProfileBtn" class="btn btn-secondary btn-sm" role="tab" aria-selected="false">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#user"></use></svg>
+            <span>My Profile</span>
+          </button>
+        </div>
+        <div class="action-group">
+          <span id="facultyDirHint" class="eyebrow">Press / to search &middot; Click any student for profile</span>
+        </div>
+      </div>
+
+      <!-- Directory Panel -->
+      <section id="directoryPanel" class="card" role="tabpanel">
+        <form id="filterForm" class="fac-toolbar" novalidate>
+          <div class="toolbar-field">
+            <label for="searchInput">Search (/)</label>
+            <input type="search" id="searchInput" name="search" placeholder="Name, email, or reg. no." maxlength="100" />
+          </div>
+          <div class="toolbar-field">
+            <label for="departmentInput">Department</label>
+            <input type="text" id="departmentInput" name="department" list="facDeptDatalist" placeholder="e.g. Computer Science" maxlength="100" />
+          </div>
+          <div class="toolbar-field">
+            <label for="yearSelect">Year</label>
+            <select id="yearSelect" name="year">
+              <option value="">All Years</option>
+              <option value="1">Year 1</option>
+              <option value="2">Year 2</option>
+              <option value="3">Year 3</option>
+              <option value="4">Year 4</option>
+              <option value="5">Year 5</option>
+              <option value="6">Year 6</option>
+            </select>
+          </div>
+          <div class="toolbar-field">
+            <label for="statusSelect">Status</label>
+            <select id="statusSelect" name="isActive">
+              <option value="">All Status</option>
+              <option value="true">Active</option>
+              <option value="false">Inactive</option>
+            </select>
+          </div>
+          <div class="toolbar-field">
+            <label for="sortSelect">Sort By</label>
+            <select id="sortSelect" name="sort">
+              <option value="newest">Newest First</option>
+              <option value="oldest">Oldest First</option>
+              <option value="name">Name (A–Z)</option>
+              <option value="-name">Name (Z–A)</option>
+              <option value="registrationNo">Reg. No. (A–Z)</option>
+              <option value="-registrationNo">Reg. No. (Z–A)</option>
+              <option value="year">Year (1–6)</option>
+              <option value="-year">Year (6–1)</option>
+            </select>
+          </div>
+          <div class="action-group">
+            <button type="submit" id="applyFilterBtn" class="btn btn-primary btn-sm">Search</button>
+            <button type="button" id="resetFilterBtn" class="btn btn-secondary btn-sm">Reset</button>
+          </div>
+        </form>
+
+        <div class="fac-subtoolbar">
+          <div id="facQuickYearBar" class="quick-filter-row" role="group" aria-label="Quick year filters">
+            <button type="button" class="quick-pill active" data-qyear="">All Years</button>
+            <button type="button" class="quick-pill" data-qyear="1">Yr 1</button>
+            <button type="button" class="quick-pill" data-qyear="2">Yr 2</button>
+            <button type="button" class="quick-pill" data-qyear="3">Yr 3</button>
+            <button type="button" class="quick-pill" data-qyear="4">Yr 4</button>
+          </div>
+          <div class="action-group">
+            <div class="cmd-range-wrap">
+              <label for="facLimitSelect" class="sr-only">Students per page</label>
+              <select id="facLimitSelect" aria-label="Students per page">
+                <option value="10">10 / page</option>
+                <option value="25">25 / page</option>
+                <option value="50">50 / page</option>
+              </select>
+            </div>
+            <div class="segmented" role="group" aria-label="Directory layout">
+              <button type="button" id="facViewTableBtn" class="seg-btn active" aria-pressed="true">Table</button>
+              <button type="button" id="facViewCardsBtn" class="seg-btn" aria-pressed="false">Cards</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="facActiveFilterChips" class="cmd-filter-chips"></div>
+
+        <div id="tableSkeleton" class="hidden">
+          <div class="skeleton skeleton-line"></div>
+          <div class="skeleton skeleton-line"></div>
+          <div class="skeleton skeleton-line"></div>
+        </div>
+
+        <div id="facTableWrap" class="table-wrap fac-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>
+                  <button type="button" class="sort-th-btn" data-fac-sort="name">
+                    <span>Student</span>
+                    <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#arrow-down"></use></svg>
+                  </button>
+                </th>
+                <th>
+                  <button type="button" class="sort-th-btn" data-fac-sort="registrationNo">
+                    <span>Reg. No.</span>
+                    <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#arrow-down"></use></svg>
+                  </button>
+                </th>
+                <th>Department</th>
+                <th>
+                  <button type="button" class="sort-th-btn" data-fac-sort="year">
+                    <span>Year</span>
+                    <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#arrow-down"></use></svg>
+                  </button>
+                </th>
+                <th class="fac-col-phone">Phone</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="studentsTableBody"></tbody>
+          </table>
+        </div>
+
+        <div id="studentsCardGrid" class="fac-card-grid hidden"></div>
+
+        <div class="pagination">
+          <span id="paginationInfo" class="card-subtitle mono">Page 1</span>
+          <div class="action-group">
+            <button type="button" id="prevPageBtn" class="btn btn-secondary btn-sm">Previous</button>
+            <div id="facPageNumbers" class="cmd-page-nums"></div>
+            <button type="button" id="nextPageBtn" class="btn btn-secondary btn-sm">Next</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Announcements Panel -->
+      <section id="announcementsPanel" class="hidden grid grid-2" role="tabpanel">
+        <article class="card">
+          <div class="modal-header">
+            <h2 class="card-title">Publish Announcement</h2>
+            <span class="badge badge-faculty">Faculty</span>
+          </div>
+          <form id="facultyAnnForm" novalidate>
+            <div id="facAnnEditBanner" class="alert alert-info hidden" role="status"></div>
+            <div class="form-group">
+              <label for="facAnnTitle">Title</label>
+              <input type="text" id="facAnnTitle" name="title" maxlength="120" placeholder="Short, clear announcement title" required />
+              <div class="field-error" data-error-for="title"></div>
+            </div>
+            <div class="form-group">
+              <label for="facAnnAudience">Audience</label>
+              <select id="facAnnAudience" name="audience">
+                <option value="all">All Campus (Students &amp; Faculty)</option>
+                <option value="students">Students Only</option>
+              </select>
+              <div class="field-error" data-error-for="audience"></div>
+            </div>
+            <div class="form-group">
+              <label for="facAnnBody">Message</label>
+              <textarea id="facAnnBody" name="body" maxlength="2000" placeholder="Write the announcement details for students..." required></textarea>
+              <div class="char-meter-track" aria-hidden="true"><div id="facAnnCharBar" class="char-meter-fill"></div></div>
+              <div id="facAnnCharCount" class="form-hint mono">0 / 2000 characters</div>
+              <div class="field-error" data-error-for="body"></div>
+            </div>
+            <div class="form-group">
+              <label class="check-label">
+                <input type="checkbox" id="facAnnPinned" name="pinned" />
+                <span>Pin announcement to top</span>
+              </label>
+            </div>
+            <div class="action-group">
+              <button type="submit" id="facAnnSubmitBtn" class="btn btn-primary">
+                <span class="btn-label">Publish Announcement</span>
+              </button>
+              <button type="button" id="facAnnCancelEditBtn" class="btn btn-secondary hidden">Cancel Edit</button>
+            </div>
+          </form>
+        </article>
+
+        <article class="card">
+          <div class="modal-header">
+            <h2 class="card-title">Campus Announcements</h2>
+            <span id="facAnnCountSub" class="eyebrow mono">0 notices</span>
+          </div>
+          <div class="ann-filter-bar">
+            <div id="facAnnAudSegmented" class="segmented" role="tablist" aria-label="Filter announcements by audience">
+              <button type="button" class="seg-btn active" data-fann-aud="" role="tab" aria-selected="true">All</button>
+              <button type="button" class="seg-btn" data-fann-aud="all" role="tab" aria-selected="false">Campus</button>
+              <button type="button" class="seg-btn" data-fann-aud="students" role="tab" aria-selected="false">Students</button>
+            </div>
+            <div class="ann-search-wrap">
+              <label for="facAnnSearchInput" class="sr-only">Search announcements</label>
+              <input type="search" id="facAnnSearchInput" placeholder="Search notices..." maxlength="100" />
+            </div>
+          </div>
+          <div id="facultyAnnList"></div>
+        </article>
+      </section>
+
+      <!-- Faculty Profile & Digital ID Panel -->
+      <section id="profilePanel" class="hidden portal-profile-grid" role="tabpanel" aria-labelledby="tabProfileBtn">
+        <div class="profile-col-stack">
+          <article class="card">
+            <div class="modal-header">
+              <div class="cmd-head-with-icon">
+                <span class="tile tile-sm tile-violet" aria-hidden="true">
+                  <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#user"></use></svg>
+                </span>
+                <div>
+                  <h2 class="card-title">Faculty Profile</h2>
+                  <p class="card-subtitle">Manage your identity and portal security</p>
+                </div>
+              </div>
+              <span id="facProfStatusBadge" class="badge badge-active">Active</span>
+            </div>
+
+            <div class="hero-profile section-gap">
+              <div id="facProfAvatarWrap"></div>
+              <div>
+                <strong id="facProfName" class="profile-head-name">-</strong>
+                <div class="drawer-inline-row">
+                  <span id="facProfEmail" class="card-subtitle">-</span>
+                  <button type="button" id="facProfCopyEmailBtn" class="copy-chip" aria-label="Copy faculty email">
+                    <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#copy"></use></svg>
+                    <span>Copy</span>
+                  </button>
+                </div>
+                <div class="profile-cover-pills">
+                  <span class="badge badge-faculty">Faculty</span>
+                  <span class="badge badge-info">Read-Only Directory</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="detail-rows section-gap">
+              <div class="detail-row">
+                <span class="detail-icon c-teal"><svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#shield"></use></svg></span>
+                <div class="detail-content">
+                  <span class="eyebrow">Access Scope</span>
+                  <div class="detail-value">Student Directory &amp; Campus Announcements</div>
+                </div>
+              </div>
+              <div class="detail-row">
+                <span class="detail-icon c-sun"><svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#calendar"></use></svg></span>
+                <div class="detail-content">
+                  <span class="eyebrow">Account Created</span>
+                  <div id="facProfJoined" class="detail-value">-</div>
+                </div>
+              </div>
+            </div>
+
+            <form id="facProfileForm" class="section-gap" novalidate>
+              <div class="form-group">
+                <label for="facProfNameInput">Display Name</label>
+                <div class="action-group">
+                  <input type="text" id="facProfNameInput" name="name" maxlength="100" required />
+                  <button type="submit" id="facProfSaveBtn" class="btn btn-primary btn-sm">
+                    <span class="btn-label">Save Name</span>
+                  </button>
+                </div>
+                <div class="field-error" data-error-for="name"></div>
+              </div>
+            </form>
+
+            <div class="action-group section-gap">
+              <button type="button" id="facProfChangePwBtn" class="btn btn-secondary btn-sm">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#key"></use></svg>
+                <span>Change Password</span>
+              </button>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="modal-header">
+              <div>
+                <h2 class="card-title">My Sign-In Activity</h2>
+                <p class="card-subtitle">Last 10 login attempts on your faculty account</p>
+              </div>
+              <button type="button" id="facProfActRefreshBtn" class="btn btn-ghost btn-sm" aria-label="Refresh login activity">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#refresh"></use></svg>
+                <span>Refresh</span>
+              </button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Status</th>
+                    <th>IP Address</th>
+                  </tr>
+                </thead>
+                <tbody id="facProfileActivityBody"></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+
+        <article class="card">
+          <div class="modal-header">
+            <div class="cmd-head-with-icon">
+              <span class="tile tile-sm tile-teal" aria-hidden="true">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#id-card"></use></svg>
+              </span>
+              <div>
+                <h2 class="card-title">Digital Faculty ID</h2>
+                <p class="card-subtitle">Scannable QR verification card</p>
+              </div>
+            </div>
+            <button type="button" id="facultyIdPrintBtn" class="btn btn-primary btn-sm">
+              <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#printer"></use></svg>
+              <span>Print ID Card</span>
+            </button>
+          </div>
+
+          <div id="facultyIdPrintCard" class="id-card-frame printable-id-card">
+            <div class="id-card-strip">
+              <div class="brand">
+                <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#graduation-cap"></use></svg></span>
+                <span>SIMS</span>
+              </div>
+              <span class="hero-chip">FACULTY ID</span>
+            </div>
+            <div class="id-card-body">
+              <div id="facIdCardAvatarWrap"></div>
+              <div class="id-card-meta">
+                <strong id="facIdCardName">-</strong>
+                <span id="facIdCardEmail" class="eyebrow">-</span>
+                <span>Role: Faculty</span>
+                <span>Scope: Read-Only Directory</span>
+                <span id="facIdCardIssued" class="form-hint">Issued: -</span>
+              </div>
+              <div id="facultyIdQrWrap" class="id-qr-wrap" aria-label="Faculty ID QR code"></div>
+            </div>
+            <div class="id-card-qr-footer">
+              <span>Scan QR code for faculty details</span>
+              <span id="facIdCardStatusTag" class="badge badge-active">Active</span>
+            </div>
+          </div>
+        </article>
+      </section>
+    </div>
+  </main>
+
+  <!-- Read-Only Student Drawer -->
+  <div id="detailDrawerBackdrop" class="backdrop drawer-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+    <aside id="detailDrawer" class="drawer">
+      <div class="modal-header">
+        <div>
+          <h2 id="drawerTitle" class="card-title">Student Details</h2>
+          <div class="eyebrow">Read-only academic profile</div>
+        </div>
+        <button type="button" id="closeDrawerBtn" class="icon-btn" aria-label="Close student drawer">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#x"></use></svg>
+        </button>
+      </div>
+      <div class="hero-profile">
+        <button type="button" id="facDrawerAvatarBtn" class="drawer-avatar-btn" aria-label="View full-size student photo" disabled>
+          <span id="drawerAvatarWrap"></span>
+        </button>
+        <div>
+          <strong id="detailName">-</strong>
+          <div class="drawer-meta-bar">
+            <span id="detailRegNo" class="eyebrow mono">-</span>
+            <button type="button" id="facCopyRegBtn" class="copy-chip" aria-label="Copy registration number">
+              <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#copy"></use></svg>
+              <span>Copy</span>
+            </button>
+            <span id="detailStatusBadge" class="badge badge-active">Active</span>
+          </div>
+        </div>
+      </div>
+      <div class="detail-rows">
+        <div class="detail-row">
+          <span class="detail-icon c-teal"><svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#mail"></use></svg></span>
+          <div class="detail-content">
+            <span class="eyebrow">Email</span>
+            <div class="drawer-inline-row">
+              <span id="detailEmail" class="detail-value">-</span>
+              <button type="button" id="facCopyEmailBtn" class="copy-chip" aria-label="Copy email">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#copy"></use></svg>
+                <span>Copy</span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="detail-row">
+          <span class="detail-icon c-violet"><svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#building"></use></svg></span>
+          <div class="detail-content">
+            <span class="eyebrow">Department</span>
+            <div id="detailDepartment" class="detail-value">-</div>
+          </div>
+        </div>
+        <div class="detail-row">
+          <span class="detail-icon c-pink"><svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#graduation-cap"></use></svg></span>
+          <div class="detail-content">
+            <span class="eyebrow">Academic Year</span>
+            <div id="detailYear" class="detail-value">-</div>
+          </div>
+        </div>
+        <div class="detail-row">
+          <span class="detail-icon c-teal"><svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#phone"></use></svg></span>
+          <div class="detail-content">
+            <span class="eyebrow">Phone</span>
+            <div class="drawer-inline-row">
+              <span id="detailPhone" class="detail-value mono">-</span>
+              <button type="button" id="facCopyPhoneBtn" class="copy-chip" aria-label="Copy phone">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#copy"></use></svg>
+                <span>Copy</span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="detail-row">
+          <span class="detail-icon c-sun"><svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#calendar"></use></svg></span>
+          <div class="detail-content">
+            <span class="eyebrow">Status &amp; Joined</span>
+            <div id="detailStatus" class="detail-value">-</div>
+          </div>
+        </div>
+      </div>
+      <div class="drawer-privacy-note">
+        <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#lock"></use></svg>
+        <span>Home addresses are hidden for faculty accounts.</span>
+      </div>
+      <div class="drawer-nav-footer">
+        <button type="button" id="drawerPrevBtn" class="btn btn-secondary btn-sm">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#arrow-left"></use></svg>
+          <span>Previous</span>
+        </button>
+        <span id="drawerPosLabel" class="eyebrow mono">-</span>
+        <button type="button" id="drawerNextBtn" class="btn btn-secondary btn-sm">
+          <span>Next</span>
+          <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#chevron-right"></use></svg>
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Student Photo Lightbox -->
+  <div id="facPhotoLightboxBackdrop" class="backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="facPhotoLightboxTitle">
+    <div id="facPhotoLightboxModal" class="modal">
+      <div class="modal-header">
+        <h2 id="facPhotoLightboxTitle" class="card-title">Student Photo</h2>
+        <button type="button" id="closeFacPhotoLightboxBtn" class="icon-btn" aria-label="Close photo preview">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#x"></use></svg>
+        </button>
+      </div>
+      <img id="facPhotoLightboxImg" class="photo-lightbox-img" src="" alt="Student full-size portrait" />
+    </div>
+  </div>
+
+  <!-- Confirm Delete Announcement Modal -->
+  <div id="confirmDeleteAnnBackdrop" class="backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmDelAnnTitle">
+    <div id="confirmDeleteAnnModal" class="modal">
+      <div class="modal-header">
+        <h2 id="confirmDelAnnTitle" class="card-title">Delete Announcement</h2>
+      </div>
+      <p>Are you sure you want to delete this announcement?</p>
+      <div class="modal-footer">
+        <button type="button" id="cancelDelAnnBtn" class="btn btn-secondary">Cancel</button>
+        <button type="button" id="confirmDelAnnBtn" class="btn btn-danger">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Change Password Modal -->
+  <div id="pwModalBackdrop" class="backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pwModalTitle">
+    <div id="pwModal" class="modal">
+      <div class="modal-header">
+        <h2 id="pwModalTitle" class="card-title">Change Password</h2>
+        <button type="button" id="closePwModalBtn" class="icon-btn" aria-label="Close dialog">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#x"></use></svg>
+        </button>
+      </div>
+      <form id="changePwModalForm" novalidate>
+        <div class="form-group">
+          <label for="curPwInput">Current Password</label>
+          <div class="password-wrap">
+            <input type="password" id="curPwInput" name="currentPassword" required />
+            <button type="button" id="toggleFacCurPwBtn" class="password-eye" aria-label="Show password" aria-pressed="false">
+              <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#eye"></use></svg>
+            </button>
+          </div>
+          <div class="field-error" data-error-for="currentPassword"></div>
+        </div>
+        <div class="form-group">
+          <label for="newPwInput">New Password</label>
+          <div class="password-wrap">
+            <input type="password" id="newPwInput" name="newPassword" maxlength="72" required />
+            <button type="button" id="toggleFacNewPwBtn" class="password-eye" aria-label="Show password" aria-pressed="false">
+              <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#eye"></use></svg>
+            </button>
+          </div>
+          <div id="facPwStrengthBox" class="strength-box" data-score="0">
+            <div class="strength-bars" aria-hidden="true">
+              <span class="strength-seg"></span>
+              <span class="strength-seg"></span>
+              <span class="strength-seg"></span>
+              <span class="strength-seg"></span>
+            </div>
+            <span id="facPwStrengthLabel" class="strength-label">Enter a new password</span>
+            <ul class="rule-list">
+              <li id="facPwRuleLength" class="rule-item">8–72 characters</li>
+              <li id="facPwRuleLetter" class="rule-item">At least 1 letter</li>
+              <li id="facPwRuleNumber" class="rule-item">At least 1 number</li>
+              <li id="facPwRuleBonus" class="rule-item">12+ chars &amp; symbol</li>
+            </ul>
+          </div>
+          <div class="field-error" data-error-for="newPassword"></div>
+        </div>
+        <div class="form-group">
+          <label for="confPwInput">Confirm Password</label>
+          <div class="password-wrap">
+            <input type="password" id="confPwInput" name="confirmPassword" maxlength="72" required />
+            <button type="button" id="toggleFacConfPwBtn" class="password-eye" aria-label="Show password" aria-pressed="false">
+              <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#eye"></use></svg>
+            </button>
+          </div>
+          <div class="field-error" data-error-for="confirmPassword"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="cancelPwBtn" class="btn btn-secondary">Cancel</button>
+          <button type="submit" id="savePwBtn" class="btn btn-primary"><span class="btn-label">Update Password</span></button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Command Palette -->
+  <div id="cmdPaletteBackdrop" class="backdrop hidden" role="dialog" aria-modal="true" aria-label="Command palette">
+    <div id="cmdPaletteModal" class="modal cmd-modal">
+      <div class="cmd-input-row">
+        <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#search"></use></svg>
+        <label for="cmdPaletteInput" class="sr-only">Search students or commands</label>
+        <input id="cmdPaletteInput" class="cmd-input" type="search" placeholder="Search students by name/reg no. or type a command..." />
+        <span class="kbd">ESC</span>
+      </div>
+      <div id="cmdPaletteList" class="cmd-list" role="listbox"></div>
+      <div class="cmd-footer">
+        <span class="cmd-footer-hints">
+          <span><span class="kbd">&uarr;</span> <span class="kbd">&darr;</span> Navigate</span>
+          <span><span class="kbd">&crarr;</span> Select</span>
+          <span><span class="kbd">ESC</span> Close</span>
+        </span>
+        <span class="eyebrow">Press / to focus filter</span>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    SIMS &middot; Faculty Portal
+  </footer>
+
+  <script src="/js/config.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/qr.js"></script>
+  <script src="/js/faculty.js"></script>
+</body>
+</html>

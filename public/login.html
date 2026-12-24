@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In – SIMS</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="/assets/fonts/PlusJakartaSans-Variable.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/Inter-Variable.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body data-app="public">
+  <a href="#mainContent" class="skip-link">Skip to sign in form</a>
+
+  <header class="app-header">
+    <div class="header-inner">
+      <a href="/index.html" class="brand">
+        <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#graduation-cap"></use></svg></span>
+        <span>SIMS</span>
+      </a>
+      <nav class="header-actions" aria-label="Authentication navigation">
+        <button type="button" class="icon-btn" data-theme-toggle aria-label="Toggle color theme">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#moon"></use></svg>
+        </button>
+        <a href="/register.html" class="btn btn-secondary btn-sm">Register</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="mainContent" class="aurora-auth-main">
+    <div class="aurora-mesh" aria-hidden="true">
+      <span class="aurora-orb aurora-orb-teal"></span>
+      <span class="aurora-orb aurora-orb-coral"></span>
+      <span class="aurora-orb aurora-orb-sun"></span>
+    </div>
+
+    <div class="aurora-stage">
+      <div class="aurora-mini-card aurora-left" aria-hidden="true">
+        <span class="tile tile-teal">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#id-card"></use></svg>
+        </span>
+        <div>
+          <strong>Digital Campus ID</strong>
+          <span>Verified identity &amp; print layout</span>
+        </div>
+      </div>
+
+      <section class="card auth-glass-card">
+        <div class="auth-card-head">
+          <span class="eyebrow">SIMS Portal Access</span>
+          <h1 class="hero-title">Sign In</h1>
+          <p class="card-subtitle">Secure, role-based student records portal &mdash; enter your credentials to continue.</p>
+        </div>
+
+        <div id="loginSuccessBanner" class="alert alert-success hidden" role="status"></div>
+        <div id="loginAlert" class="alert alert-error hidden" role="alert"></div>
+
+        <form id="loginForm" class="auth-form" novalidate>
+          <div class="form-group">
+            <label for="email">College Email</label>
+            <input
+              type="email"
+              id="email"
+              name="email"
+              autocomplete="email"
+              placeholder="student@college.edu"
+              required
+            />
+            <div class="field-error" data-error-for="email"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="password">Password</label>
+            <div class="password-wrap">
+              <input
+                type="password"
+                id="password"
+                name="password"
+                autocomplete="current-password"
+                placeholder="Enter your password"
+                required
+              />
+              <button
+                type="button"
+                id="togglePasswordBtn"
+                class="password-eye"
+                aria-label="Show password"
+                aria-pressed="false"
+              >
+                <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#eye"></use></svg>
+              </button>
+            </div>
+            <div class="field-error" data-error-for="password"></div>
+          </div>
+
+          <button type="submit" id="loginSubmitBtn" class="btn btn-primary btn-full btn-lg">
+            <span class="btn-label">Sign In</span>
+          </button>
+        </form>
+
+        <p class="form-hint section-gap">
+          New student? <a href="/register.html">Create a student account</a>
+        </p>
+      </section>
+
+      <div class="aurora-mini-card aurora-right" aria-hidden="true">
+        <span class="tile tile-coral">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#shield"></use></svg>
+        </span>
+        <div>
+          <strong>Live RBAC Guard</strong>
+          <span>bcrypt + HS256 verified active</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    SIMS &middot; Secure, role-based student records portal
+  </footer>
+
+  <script src="/js/config.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/login.js"></script>
+</body>
+</html>
