@@ -305,6 +305,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     userMenu.classList.add('hidden');
     switchTab('profile');
   });
+  document.getElementById('heroProfileBtn')?.addEventListener('click', () => switchTab('profile'));
   document.getElementById('facProfCopyEmailBtn')?.addEventListener('click', () => {
     if (currentUser) copyToClipboard(currentUser.email, 'Faculty email copied');
   });

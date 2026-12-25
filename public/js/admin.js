@@ -471,6 +471,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     userMenu.classList.add('hidden');
     switchSection('profile');
   });
+  document.getElementById('sidebarProfileBtn')?.addEventListener('click', () => switchSection('profile'));
   document.getElementById('admProfChangePwBtn')?.addEventListener('click', pwModalCtrl.open);
   document.getElementById('admProfCopyEmailBtn')?.addEventListener('click', () => {
     if (currentAdmin) copyToClipboard(currentAdmin.email, 'Administrator email copied');

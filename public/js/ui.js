@@ -957,6 +957,8 @@
       });
     }
 
+    shuffleTiles('.aurora-auth-main .tile, .home-section .tile, .stage-card .tile', null);
+
     document.querySelectorAll('[data-role-tabs]').forEach((wrap) => {
       const tabs = Array.from(wrap.querySelectorAll('[data-role-tab]'));
       const panels = Array.from(wrap.querySelectorAll('[data-role-panel]'));
