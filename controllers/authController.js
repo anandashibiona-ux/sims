@@ -2,6 +2,7 @@ const bcrypt = require('bcrypt');
 const User = require('../models/User');
 const Student = require('../models/Student');
 const LoginActivity = require('../models/LoginActivity');
+const Mentor = require('../models/Mentor');
 const asyncHandler = require('../utils/asyncHandler');
 const generateToken = require('../utils/generateToken');
 const {
@@ -321,6 +322,10 @@ const updateMyProfile = asyncHandler(async (req, res) => {
 
   if (!updated) {
     return res.status(404).json({ success: false, message: 'User account not found.' });
+  }
+
+  if (updated.role === 'faculty') {
+    await Mentor.updateMany({ user: updated._id }, { $set: { name: updated.name } });
   }
 
   return res.status(200).json({

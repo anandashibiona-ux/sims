@@ -1,7 +1,9 @@
 const mongoose = require('mongoose');
+const CampusImage = require('../models/CampusImage');
 const Student = require('../models/Student');
 const StudentPhoto = require('../models/StudentPhoto');
 const User = require('../models/User');
+const { cleanupStudentCampusData } = require('./campusController');
 const asyncHandler = require('../utils/asyncHandler');
 const {
   isPlainObject,
@@ -45,7 +47,7 @@ const SORT_OPTIONS = {
   year_desc: { year: -1 },
 };
 
-function formatStudentResponse(studentDoc, userDoc, viewerRole) {
+function formatStudentResponse(studentDoc, userDoc, viewerRole, activeCoverId = undefined) {
   const result = {
     id: studentDoc._id,
     userId: userDoc._id,
@@ -58,6 +60,7 @@ function formatStudentResponse(studentDoc, userDoc, viewerRole) {
     year: studentDoc.year,
     phone: studentDoc.phone,
     hasPhoto: Boolean(studentDoc.hasPhoto),
+    coverImageId: activeCoverId !== undefined ? activeCoverId : (studentDoc.coverImage || null),
     createdAt: studentDoc.createdAt,
   };
   if (viewerRole !== 'faculty') {
@@ -191,10 +194,88 @@ const getOwnProfile = asyncHandler(async (req, res) => {
   if (!student) {
     return res.status(404).json({ success: false, message: 'Student profile not found.' });
   }
+
+  let activeCoverId = null;
+  if (student.coverImage) {
+    const activeCover = await CampusImage.findOne({
+      _id: student.coverImage,
+      isActive: true,
+    })
+      .select('_id')
+      .lean();
+    activeCoverId = activeCover ? activeCover._id : null;
+  }
+
   return res.status(200).json({
     success: true,
     message: 'Student profile fetched successfully',
-    data: formatStudentResponse(student, req.user, req.user.role),
+    data: formatStudentResponse(student, req.user, req.user.role, activeCoverId),
+  });
+});
+
+/**
+ * PUT /api/students/profile/cover
+ * Student selects an active CampusImage cover or resets to default illustration (coverImageId: null).
+ */
+const updateOwnCover = asyncHandler(async (req, res) => {
+  if (!isPlainObject(req.body)) {
+    return res.status(400).json({
+      success: false,
+      message: 'Validation failed',
+      errors: { body: 'Invalid request body' },
+    });
+  }
+
+  const keys = Object.keys(req.body);
+  if (keys.some((k) => k !== 'coverImageId') || req.body.coverImageId === undefined) {
+    return res.status(400).json({
+      success: false,
+      message: 'Validation failed',
+      errors: { coverImageId: 'Provide coverImageId (valid ID or null)' },
+    });
+  }
+
+  const { coverImageId } = req.body;
+  let nextCoverId = null;
+
+  if (coverImageId !== null) {
+    if (typeof coverImageId !== 'string' || !mongoose.isValidObjectId(coverImageId)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid cover image ID.',
+        errors: { coverImageId: 'Must be a valid showcase image ID or null' },
+      });
+    }
+    const imageDoc = await CampusImage.findOne({
+      _id: coverImageId,
+      isActive: true,
+    })
+      .select('_id')
+      .lean();
+    if (!imageDoc) {
+      return res.status(400).json({
+        success: false,
+        message: 'Selected cover image does not exist or is inactive.',
+        errors: { coverImageId: 'Selected cover image is unavailable' },
+      });
+    }
+    nextCoverId = imageDoc._id;
+  }
+
+  const updated = await Student.findOneAndUpdate(
+    { user: req.user._id },
+    { $set: { coverImage: nextCoverId } },
+    { new: true, lean: true }
+  );
+
+  if (!updated) {
+    return res.status(404).json({ success: false, message: 'Student profile not found.' });
+  }
+
+  return res.status(200).json({
+    success: true,
+    message: nextCoverId ? 'Profile cover updated' : 'Profile cover reset to default',
+    data: { coverImageId: nextCoverId },
   });
 });
 
@@ -428,6 +509,7 @@ const deleteStudentById = asyncHandler(async (req, res) => {
 
   const runDelete = async (session) => {
     await Promise.all([
+      cleanupStudentCampusData(student._id, session),
       StudentPhoto.deleteOne({ student: student._id }, { session }),
       Student.deleteOne({ _id: student._id }, { session }),
       User.deleteOne({ _id: student.user }, { session }),
@@ -449,6 +531,7 @@ const deleteStudentById = asyncHandler(async (req, res) => {
 module.exports = {
   getOwnProfile,
   updateOwnProfile,
+  updateOwnCover,
   listStudents,
   getStudentById,
   updateStudentById,

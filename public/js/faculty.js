@@ -47,10 +47,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   const loadingSkeleton = document.getElementById('loadingSkeleton');
   const facultyContent = document.getElementById('facultyContent');
   const tabDirBtn = document.getElementById('tabDirBtn');
+  const tabMentorBtn = document.getElementById('tabMentorBtn');
+  const tabMentorBadge = document.getElementById('tabMentorBadge');
   const tabAnnBtn = document.getElementById('tabAnnBtn');
   const tabProfileBtn = document.getElementById('tabProfileBtn');
   const tabAnnBadge = document.getElementById('tabAnnBadge');
   const directoryPanel = document.getElementById('directoryPanel');
+  const mentorshipPanel = document.getElementById('mentorshipPanel');
   const announcementsPanel = document.getElementById('announcementsPanel');
   const profilePanel = document.getElementById('profilePanel');
 
@@ -263,24 +266,28 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   function switchTab(tab, updateHash = true) {
-    const allowed = new Set(['directory', 'announcements', 'profile']);
+    const allowed = new Set(['directory', 'mentorship', 'announcements', 'profile']);
     const target = allowed.has(tab) ? tab : 'directory';
     currentTab = target;
 
     const isDir = target === 'directory';
+    const isMnt = target === 'mentorship';
     const isAnn = target === 'announcements';
     const isProf = target === 'profile';
     const dirHint = document.getElementById('facultyDirHint');
 
     tabDirBtn.className = `btn btn-sm ${isDir ? 'btn-primary' : 'btn-secondary'}`;
+    if (tabMentorBtn) tabMentorBtn.className = `btn btn-sm ${isMnt ? 'btn-primary' : 'btn-secondary'}`;
     tabAnnBtn.className = `btn btn-sm ${isAnn ? 'btn-primary' : 'btn-secondary'}`;
     if (tabProfileBtn) tabProfileBtn.className = `btn btn-sm ${isProf ? 'btn-primary' : 'btn-secondary'}`;
 
     tabDirBtn.setAttribute('aria-selected', String(isDir));
+    if (tabMentorBtn) tabMentorBtn.setAttribute('aria-selected', String(isMnt));
     tabAnnBtn.setAttribute('aria-selected', String(isAnn));
     if (tabProfileBtn) tabProfileBtn.setAttribute('aria-selected', String(isProf));
 
     directoryPanel.classList.toggle('hidden', !isDir);
+    if (mentorshipPanel) mentorshipPanel.classList.toggle('hidden', !isMnt);
     announcementsPanel.classList.toggle('hidden', !isAnn);
     if (profilePanel) profilePanel.classList.toggle('hidden', !isProf);
     if (dirHint) dirHint.classList.toggle('hidden', !isDir);
@@ -290,7 +297,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (window.location.hash !== hashTarget) history.replaceState(null, '', hashTarget);
     }
 
-    if (isAnn) {
+    if (isMnt) {
+      loadFacultyMentorship();
+    } else if (isAnn) {
       markAnnouncementsSeen();
       renderBellList(cachedAnnouncements);
     } else if (isProf) {
@@ -299,8 +308,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   tabDirBtn.addEventListener('click', () => switchTab('directory'));
+  if (tabMentorBtn) tabMentorBtn.addEventListener('click', () => switchTab('mentorship'));
   tabAnnBtn.addEventListener('click', () => switchTab('announcements'));
   if (tabProfileBtn) tabProfileBtn.addEventListener('click', () => switchTab('profile'));
+  document.getElementById('heroMentorsBtn')?.addEventListener('click', () => switchTab('mentorship'));
   document.getElementById('menuFacProfileBtn')?.addEventListener('click', () => {
     userMenu.classList.add('hidden');
     switchTab('profile');
@@ -344,9 +355,151 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   window.addEventListener('hashchange', () => {
     const clean = window.location.hash.replace(/^#/, '');
-    if (clean === 'directory' || clean === 'announcements' || clean === 'profile') {
+    if (clean === 'directory' || clean === 'mentorship' || clean === 'announcements' || clean === 'profile') {
       switchTab(clean, false);
     }
+  });
+
+  /* --- Faculty Mentor Profile & Inquiries Workspace --- */
+  const facMentorProfileForm = document.getElementById('facMentorProfileForm');
+  const facMntSaveBtn = document.getElementById('facMntSaveBtn');
+  const facMntStatusFilter = document.getElementById('facMntStatusFilter');
+  const facMentorInqList = document.getElementById('facMentorInqList');
+  const heroMentorOpenMetric = document.getElementById('heroMentorOpenMetric');
+
+  function updateMentorCounters(inquiries) {
+    const openCount = (inquiries || []).filter((i) => i.status === 'open').length;
+    if (heroMentorOpenMetric) heroMentorOpenMetric.textContent = `${openCount} open`;
+    if (tabMentorBadge) {
+      tabMentorBadge.textContent = String(openCount);
+      tabMentorBadge.classList.toggle('hidden', openCount <= 0);
+    }
+  }
+
+  function renderFacultyInquiries(items) {
+    if (!facMentorInqList) return;
+    clearEl(facMentorInqList);
+    const st = facMntStatusFilter?.value || '';
+    const filtered = st ? items.filter((i) => i.status === st) : items;
+
+    if (filtered.length === 0) {
+      facMentorInqList.appendChild(buildEmptyState({
+        icon: 'message-circle',
+        title: st ? 'No matching inquiries' : 'No student inquiries yet',
+        message: 'When students reach out to you under Contact Mentors, their messages will appear here.',
+      }));
+      return;
+    }
+
+    filtered.forEach((inq) => {
+      const sel = dom('select', { attrs: { 'aria-label': `Status for ${inq.subject}` } },
+        dom('option', { value: 'open', text: 'Open' }),
+        dom('option', { value: 'replied', text: 'Replied' }),
+        dom('option', { value: 'resolved', text: 'Resolved' })
+      );
+      sel.value = inq.status;
+
+      const replyInp = dom('input', {
+        type: 'text',
+        value: inq.reply || '',
+        attrs: { placeholder: 'Write guidance, meeting time, or reply...', maxlength: '800' },
+      });
+
+      const sendBtn = dom('button', {
+        type: 'button',
+        className: 'btn btn-primary btn-sm',
+        text: 'Send Reply',
+        on: {
+          click: async () => {
+            setButtonLoading(sendBtn, true, 'Saving...', 'Send Reply');
+            try {
+              await apiRequest(`/api/campus/mentor-inquiries/${inq.id}`, {
+                method: 'PATCH',
+                body: { status: sel.value, reply: replyInp.value.trim() },
+              });
+              showToast('Mentor reply saved.', 'success');
+              await loadFacultyMentorship();
+            } catch (err) {
+              showToast(err.message || 'Could not save reply.', 'error');
+              setButtonLoading(sendBtn, false, 'Saving...', 'Send Reply');
+            }
+          },
+        },
+      });
+
+      const stBadgeCls = inq.status === 'resolved' ? 'badge-active' : inq.status === 'replied' ? 'badge-info' : 'badge-warn';
+      facMentorInqList.appendChild(
+        dom('article', { className: 'campus-item-card' },
+          dom('div', { className: 'campus-item-head' },
+            dom('div', {},
+              dom('span', { className: 'eyebrow', text: `${inq.studentName} (${inq.registrationNo}) · ${inq.department}` }),
+              dom('h3', { className: 'campus-item-title', text: inq.subject })
+            ),
+            dom('span', { className: `badge ${stBadgeCls}`, text: inq.status })
+          ),
+          dom('p', { className: 'card-subtitle', text: inq.message }),
+          dom('div', { className: 'action-group' }, sel, replyInp, sendBtn)
+        )
+      );
+    });
+  }
+
+  let cachedFacultyInquiries = [];
+  async function loadFacultyMentorship() {
+    try {
+      const [meRes, inqRes] = await Promise.all([
+        apiRequest('/api/campus/mentors/me'),
+        apiRequest('/api/campus/mentor-inquiries'),
+      ]);
+      const m = meRes.data || {};
+      if (facMentorProfileForm) {
+        facMentorProfileForm.department.value = m.department || '';
+        facMentorProfileForm.designation.value = m.designation || '';
+        facMentorProfileForm.officeRoom.value = m.officeRoom || '';
+        facMentorProfileForm.officeHours.value = m.officeHours || '';
+        facMentorProfileForm.specialization.value = m.specialization || '';
+        if (facMentorProfileForm.isActive) facMentorProfileForm.isActive.checked = m.isActive !== false;
+      }
+      cachedFacultyInquiries = inqRes.data?.items || [];
+      updateMentorCounters(cachedFacultyInquiries);
+      renderFacultyInquiries(cachedFacultyInquiries);
+    } catch (err) {
+      showToast(err.message || 'Could not load mentorship workspace.', 'error');
+    }
+  }
+
+  facMentorProfileForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    clearFieldErrors(facMentorProfileForm);
+    const payload = {
+      department: facMentorProfileForm.department.value.trim(),
+      designation: facMentorProfileForm.designation.value.trim(),
+      officeRoom: facMentorProfileForm.officeRoom.value.trim(),
+      officeHours: facMentorProfileForm.officeHours.value.trim(),
+      specialization: facMentorProfileForm.specialization.value.trim(),
+      isActive: Boolean(facMentorProfileForm.isActive?.checked),
+    };
+    if (payload.department.length < 2) {
+      showFieldErrors(facMentorProfileForm, { department: 'Department must be at least 2 characters' });
+      triggerShake(facMentorProfileForm);
+      return;
+    }
+
+    setButtonLoading(facMntSaveBtn, true, 'Saving...', 'Save Mentor Profile');
+    try {
+      await apiRequest('/api/campus/mentors/me', { method: 'PUT', body: payload });
+      showToast('Mentor card updated.', 'success');
+    } catch (err) {
+      if (err.errors) showFieldErrors(facMentorProfileForm, err.errors);
+      showToast(err.message || 'Failed to update mentor profile.', 'error');
+    } finally {
+      setButtonLoading(facMntSaveBtn, false, 'Saving...', 'Save Mentor Profile');
+    }
+  });
+  facMntStatusFilter?.addEventListener('change', () => renderFacultyInquiries(cachedFacultyInquiries));
+  bindRefreshButton(document.getElementById('facMntRefreshBtn'), async () => {
+    await loadFacultyMentorship();
+    showToast('Mentorship inbox refreshed.', 'success');
   });
   if (heroPublishAnnBtn) {
     heroPublishAnnBtn.addEventListener('click', () => {
@@ -1055,6 +1208,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     role: 'faculty',
     staticActions: [
       { icon: 'users', label: 'Go to Student Directory', hint: 'Directory', run: () => switchTab('directory') },
+      { icon: 'message-circle', label: 'Go to Mentorship & Inquiries', hint: 'Mentor', run: () => switchTab('mentorship') },
       { icon: 'layers', label: 'Toggle Table / Card View', hint: 'Layout', run: () => setViewMode(viewMode === 'table' ? 'cards' : 'table') },
       { icon: 'megaphone', label: 'Go to Announcements', hint: 'Compose', run: () => switchTab('announcements') },
       { icon: 'user', label: 'Go to My Profile', hint: 'Account', run: () => switchTab('profile') },
@@ -1077,11 +1231,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     facultyContent.classList.remove('hidden');
 
     const initialTab = window.location.hash.replace(/^#/, '');
-    if (initialTab === 'announcements' || initialTab === 'profile') switchTab(initialTab, false);
+    if (initialTab === 'mentorship' || initialTab === 'announcements' || initialTab === 'profile') switchTab(initialTab, false);
 
     syncQuickYearPills();
     syncSortHeaders();
-    await Promise.all([loadStudents(), loadAnnouncements()]);
+    await Promise.all([loadStudents(), loadAnnouncements(), loadFacultyMentorship()]);
   } catch (err) {
     loadingSkeleton.textContent = err.message || 'Failed to load faculty portal.';
   }

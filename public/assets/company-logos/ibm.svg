@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40"><rect width="40" height="40" rx="11" fill="#054ADA"/>
+    <g stroke="#ffffff" stroke-width="1.9" stroke-linecap="butt">
+      <line x1="8" y1="12" x2="32" y2="12"/>
+      <line x1="8" y1="15.2" x2="32" y2="15.2"/>
+      <line x1="10" y1="18.4" x2="30" y2="18.4"/>
+      <line x1="10" y1="21.6" x2="30" y2="21.6"/>
+      <line x1="8" y1="24.8" x2="32" y2="24.8"/>
+      <line x1="8" y1="28" x2="32" y2="28"/>
+    </g>
+    <rect x="13" y="13" width="2" height="14" fill="#054ADA"/>
+    <rect x="24.5" y="13" width="2" height="14" fill="#054ADA"/>
+  </svg>

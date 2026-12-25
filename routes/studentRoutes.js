@@ -9,6 +9,7 @@ const {
 const {
   getOwnProfile,
   updateOwnProfile,
+  updateOwnCover,
   listStudents,
   getStudentById,
   updateStudentById,
@@ -23,6 +24,7 @@ router.use(authMiddleware);
 // Profile routes must be declared BEFORE /:id routes
 router.get('/profile', allowRoles('student'), getOwnProfile);
 router.put('/profile', allowRoles('student'), updateOwnProfile);
+router.put('/profile/cover', allowRoles('student'), updateOwnCover);
 router.post(
   '/profile/photo',
   allowRoles('student'),

@@ -7,6 +7,8 @@ const authRoutes = require('./routes/authRoutes');
 const studentRoutes = require('./routes/studentRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const announcementRoutes = require('./routes/announcementRoutes');
+const showcaseRoutes = require('./routes/showcaseRoutes');
+const campusRoutes = require('./routes/campusRoutes');
 const notFoundHandler = require('./middleware/notFoundHandler');
 const errorHandler = require('./middleware/errorHandler');
 
@@ -101,6 +103,8 @@ app.use('/api/auth', ensureDatabase, authRoutes);
 app.use('/api/students', ensureDatabase, studentRoutes);
 app.use('/api/admin', ensureDatabase, adminRoutes);
 app.use('/api/announcements', ensureDatabase, announcementRoutes);
+app.use('/api/showcase', ensureDatabase, showcaseRoutes);
+app.use('/api/campus', ensureDatabase, campusRoutes);
 
 // Avoid spurious browser 404 console noise for automatic favicon probes
 app.get('/favicon.ico', (req, res) => res.status(204).end());

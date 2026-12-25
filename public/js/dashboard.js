@@ -2,6 +2,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const {
     apiRequest,
     fetchProtectedBlob,
+    fetchCachedPhoto,
     requireAuthAndRole,
     performLogout,
     clearToken,
@@ -26,6 +27,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     copyToClipboard,
     wirePasswordToggle,
     wirePasswordMeter,
+    wireSegmented,
+    bindRefreshButton,
     createFocusTrap,
     countUnreadAnnouncements,
     markAnnouncementsSeen,
@@ -33,6 +36,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     renderBellPopoverList,
     renderAnnouncementCard,
     renderActivityRows,
+    renderShowcaseMarquee,
     initHeaderMenus,
     initCommandPalette,
   } = window.CampusUI;
@@ -40,6 +44,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const MAX_PHOTO_SIZE = 2 * 1024 * 1024;
   const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
   const PROFILE_TABS = new Set(['overview', 'academic', 'contact', 'account']);
+  const SHOW_COVER_ON_HOME_HERO = true;
 
   const loadingSkeleton = document.getElementById('loadingSkeleton');
   const dashboardApp = document.getElementById('dashboardApp');
@@ -80,6 +85,121 @@ document.addEventListener('DOMContentLoaded', async () => {
   const unsavedModal = document.getElementById('unsavedModal');
   const stayEditingBtn = document.getElementById('stayEditingBtn');
   const discardLeaveBtn = document.getElementById('discardLeaveBtn');
+
+  const profileCoverBanner = document.getElementById('profileCoverBanner');
+  const profileCoverImg = document.getElementById('profileCoverImg');
+  const profileCoverSkeleton = document.getElementById('profileCoverSkeleton');
+  const homeHeroCoverLayer = document.getElementById('homeHeroCoverLayer');
+  const homeHeroCoverImg = document.getElementById('homeHeroCoverImg');
+  const homeHeroSkylineWrap = document.getElementById('homeHeroSkylineWrap');
+  const coverPreviewSkylineWrap = document.getElementById('coverPreviewSkylineWrap');
+  const skylineTpl = document.getElementById('campusSkylineSvgTemplate');
+  const changeCoverBtn = document.getElementById('changeCoverBtn');
+  const coverPickerBackdrop = document.getElementById('coverPickerBackdrop');
+  const coverPickerModal = document.getElementById('coverPickerModal');
+  const closeCoverModalBtn = document.getElementById('closeCoverModalBtn');
+  const cancelCoverBtn = document.getElementById('cancelCoverBtn');
+  const applyCoverBtn = document.getElementById('applyCoverBtn');
+  const coverRadioGrid = document.getElementById('coverRadioGrid');
+  const coverEmptyMsg = document.getElementById('coverEmptyMsg');
+  const coverPreviewImg = document.getElementById('coverPreviewImg');
+  const coverPreviewLabel = document.getElementById('coverPreviewLabel');
+
+  function cloneSkylineSvg(suffix) {
+    if (!skylineTpl) return null;
+    const svg = skylineTpl.cloneNode(true);
+    svg.removeAttribute('id');
+    svg.querySelectorAll('linearGradient').forEach((g) => {
+      const oldId = g.getAttribute('id');
+      if (!oldId) return;
+      const nextId = `${oldId}_${suffix}`;
+      g.setAttribute('id', nextId);
+      svg.querySelectorAll(`[fill="url(#${oldId})"]`).forEach((el) => {
+        el.setAttribute('fill', `url(#${nextId})`);
+      });
+    });
+    return svg;
+  }
+
+  if (skylineTpl && homeHeroSkylineWrap && coverPreviewSkylineWrap) {
+    if (SHOW_COVER_ON_HOME_HERO) {
+      homeHeroSkylineWrap.appendChild(cloneSkylineSvg('home'));
+    } else if (homeHeroCoverLayer) {
+      homeHeroCoverLayer.classList.add('hidden');
+    }
+    coverPreviewSkylineWrap.appendChild(cloneSkylineSvg('picker'));
+  }
+
+  let coverLoadSeq = 0;
+  let showcaseItemsCache = [];
+  let selectedPickerCoverId = '';
+
+  async function applyStudentCover(coverImageId, { crossfade = false } = {}) {
+    const reqSeq = ++coverLoadSeq;
+    const hideImgs = () => {
+      if (profileCoverImg) {
+        profileCoverImg.classList.add('hidden');
+        profileCoverImg.classList.remove('is-loaded');
+        profileCoverImg.removeAttribute('src');
+      }
+      if (homeHeroCoverImg) {
+        homeHeroCoverImg.classList.add('hidden');
+        homeHeroCoverImg.classList.remove('is-loaded');
+        homeHeroCoverImg.removeAttribute('src');
+      }
+      if (profileCoverSkeleton) profileCoverSkeleton.classList.add('hidden');
+    };
+
+    if (!coverImageId) {
+      hideImgs();
+      return;
+    }
+
+    if (profileCoverSkeleton) profileCoverSkeleton.classList.remove('hidden');
+    try {
+      const blobUrl = await fetchCachedPhoto(`/api/showcase/${coverImageId}/image`);
+      if (reqSeq !== coverLoadSeq) return;
+      if (!blobUrl) {
+        hideImgs();
+        return;
+      }
+
+      const mountTarget = (imgEl) => {
+        if (!imgEl) return;
+        imgEl.classList.remove('is-loaded');
+        imgEl.src = blobUrl;
+        imgEl.classList.remove('hidden');
+        requestAnimationFrame(() => imgEl.classList.add('is-loaded'));
+      };
+
+      if (crossfade && profileCoverImg) {
+        profileCoverImg.classList.remove('is-loaded');
+      }
+      mountTarget(profileCoverImg);
+      if (SHOW_COVER_ON_HOME_HERO) mountTarget(homeHeroCoverImg);
+    } catch (_) {
+      if (reqSeq === coverLoadSeq) hideImgs();
+    } finally {
+      if (reqSeq === coverLoadSeq && profileCoverSkeleton) {
+        profileCoverSkeleton.classList.add('hidden');
+      }
+    }
+  }
+
+  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!reducedMotion && profileCoverBanner) {
+    let parallaxTick = false;
+    window.addEventListener('scroll', () => {
+      if (parallaxTick) return;
+      parallaxTick = true;
+      requestAnimationFrame(() => {
+        parallaxTick = false;
+        const rect = profileCoverBanner.getBoundingClientRect();
+        const shift = Math.max(-20, Math.min(20, Math.round((80 - rect.top) * 0.14)));
+        profileCoverBanner.style.setProperty('--cover-parallax', `${shift}px`);
+      });
+    }, { passive: true });
+  }
 
   let currentStudent = null;
   let currentPhotoUrl = null;
@@ -150,6 +270,54 @@ document.addEventListener('DOMContentLoaded', async () => {
       subtitle: 'Verified student card ready for print',
       tileClass: 'tile tile-ink',
       icon: 'id-card',
+      usesCover: false,
+    },
+    results: {
+      panel: document.getElementById('panelResults'),
+      title: 'Academic Results',
+      subtitle: 'Semester grades, cumulative GPA & mark sheets',
+      tileClass: 'tile tile-coral',
+      icon: 'award',
+      usesCover: false,
+    },
+    services: {
+      panel: document.getElementById('panelServices'),
+      title: 'Campus Services',
+      subtitle: 'Apply for certificates, transcripts, and passes',
+      tileClass: 'tile tile-teal',
+      icon: 'clipboard',
+      usesCover: false,
+    },
+    calendar: {
+      panel: document.getElementById('panelCalendar'),
+      title: 'Academic Calendar',
+      subtitle: 'Schedules, exams, deadlines & holidays',
+      tileClass: 'tile tile-violet',
+      icon: 'calendar',
+      usesCover: false,
+    },
+    events: {
+      panel: document.getElementById('panelEvents'),
+      title: 'Campus Events',
+      subtitle: 'Browse campus activities and reserve your seat',
+      tileClass: 'tile tile-sun',
+      icon: 'ticket',
+      usesCover: false,
+    },
+    mentors: {
+      panel: document.getElementById('panelMentors'),
+      title: 'Contact Mentors',
+      subtitle: 'Faculty advisors directory and mentorship queries',
+      tileClass: 'tile tile-sky',
+      icon: 'message-circle',
+      usesCover: false,
+    },
+    fee: {
+      panel: document.getElementById('panelFee'),
+      title: 'Fee & Payments',
+      subtitle: 'Tuition ledger, payment references & verified receipts',
+      tileClass: 'tile tile-lime',
+      icon: 'wallet',
       usesCover: false,
     },
   };
@@ -279,16 +447,28 @@ document.addEventListener('DOMContentLoaded', async () => {
     const circumference = 2 * Math.PI * 18;
     const offset = circumference * (1 - pct / 100);
 
+    const isComplete = pct === 100;
+    const homeHeroStatsBar = document.getElementById('homeHeroStatsBar');
+    if (homeHeroStatsBar) {
+      homeHeroStatsBar.classList.toggle('hidden', isComplete);
+    }
     [
-      ['completenessCircle', 'completenessPct', 'completenessHint'],
-      ['sideCompCircle', 'sideCompPct', 'sideCompHint'],
-    ].forEach(([circleId, pctId, hintId]) => {
+      ['completenessCircle', 'completenessPct', 'completenessHint', 'homeCompRingWrap', 'homeCompleteBadge'],
+      ['sideCompCircle', 'sideCompPct', 'sideCompHint', 'sideCompRingWrap', 'sideCompleteBadge'],
+    ].forEach(([circleId, pctId, hintId, ringWrapId, completeBadgeId]) => {
       const c = document.getElementById(circleId);
-      c.style.strokeDasharray = `${circumference}`;
-      c.style.strokeDashoffset = `${offset}`;
-      document.getElementById(pctId).textContent = `${pct}%`;
-      document.getElementById(hintId).textContent =
-        pct === 100 ? 'All 8 items complete' : `${doneCount} of ${items.length} complete`;
+      const ringWrap = document.getElementById(ringWrapId);
+      const completeBadge = document.getElementById(completeBadgeId);
+      if (c) {
+        c.style.strokeDasharray = `${circumference}`;
+        c.style.strokeDashoffset = `${offset}`;
+      }
+      const pctEl = document.getElementById(pctId);
+      if (pctEl) pctEl.textContent = `${pct}%`;
+      const hintEl = document.getElementById(hintId);
+      if (hintEl) hintEl.textContent = isComplete ? 'All 8 items verified' : `${doneCount} of ${items.length} complete`;
+      if (ringWrap) ringWrap.classList.toggle('hidden', isComplete);
+      if (completeBadge) completeBadge.classList.toggle('hidden', !isComplete);
     });
 
     const listEl = document.getElementById('compChecklist');
@@ -398,6 +578,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     updateCompleteness(profile);
     refreshAllAvatars(currentPhotoUrl);
+    applyStudentCover(profile.coverImageId || null);
   }
 
   function updateProfileTabUI(tabName) {
@@ -536,12 +717,19 @@ document.addEventListener('DOMContentLoaded', async () => {
         profileTabBar.classList.toggle('hidden', !cfg.showTabs);
         compactHeroBanner.classList.toggle('hidden', cfg.usesCover);
 
+        document.querySelectorAll('#subviewNavRail .subview-pill').forEach((pill) => {
+          const isActive = pill.dataset.subroute === view;
+          pill.classList.toggle('active', isActive);
+          pill.setAttribute('aria-current', isActive ? 'page' : 'false');
+        });
+
         Object.entries(SUBVIEWS).forEach(([key, v]) => {
-          v.panel.classList.toggle('hidden', key !== view);
+          v.panel.classList.add('hidden');
           v.panel.classList.remove('view-enter');
         });
-        if (sameShellSwap && !immediate) {
-          void cfg.panel.offsetWidth;
+        void cfg.panel.offsetWidth;
+        cfg.panel.classList.remove('hidden');
+        if (sameShellSwap && !immediate && !reducedMotion) {
           cfg.panel.classList.add('view-enter');
         }
 
@@ -551,15 +739,947 @@ document.addEventListener('DOMContentLoaded', async () => {
         } else if (view === 'announcements') {
           markAnnouncementsSeen();
           renderAnnouncements(cachedAnnouncements);
+        } else if (view === 'results') {
+          ensureCampusModuleLoaded('results');
+        } else if (view === 'services') {
+          ensureCampusModuleLoaded('services');
+        } else if (view === 'calendar') {
+          ensureCampusModuleLoaded('calendar');
+        } else if (view === 'events') {
+          ensureCampusModuleLoaded('events');
+        } else if (view === 'mentors') {
+          ensureCampusModuleLoaded('mentors');
+        } else if (view === 'fee') {
+          ensureCampusModuleLoaded('fee');
         }
       },
     });
   }
 
+  /* ========================================================================
+   * CAMPUS SUITE MODULES (RESULTS, SERVICES, CALENDAR, EVENTS, MENTORS, FEE)
+   * ====================================================================== */
+
+  const campusLoaded = new Set();
+  const formatINR = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
+  const toYmd = (rawDate) => {
+    const d = new Date(rawDate);
+    if (Number.isNaN(d.getTime())) return '';
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+  };
+
+  function ensureCampusModuleLoaded(name, force = false) {
+    if (!force && campusLoaded.has(name)) return;
+    campusLoaded.add(name);
+    if (name === 'results') loadStudentResults();
+    else if (name === 'services') loadStudentServices();
+    else if (name === 'calendar') loadStudentCalendar();
+    else if (name === 'events') loadStudentEvents();
+    else if (name === 'mentors') loadStudentMentors();
+    else if (name === 'fee') loadStudentFees();
+  }
+
+  // --- 1. Results ---
+  const resSemesterFilter = document.getElementById('resSemesterFilter');
+  const stuResultsBody = document.getElementById('stuResultsBody');
+  let cachedResults = [];
+
+  function renderStudentResults() {
+    if (!stuResultsBody) return;
+    const semVal = resSemesterFilter?.value || '';
+    const filtered = semVal ? cachedResults.filter((r) => String(r.semester) === semVal) : cachedResults;
+    clearEl(stuResultsBody);
+
+    if (filtered.length === 0) {
+      stuResultsBody.appendChild(
+        dom('tr', {}, dom('td', { colSpan: 7, className: 'empty-cell' }, buildEmptyState({
+          icon: 'award',
+          title: 'No results published yet',
+          message: 'Semester exam marks and GPA will appear here once published by administration.',
+        })))
+      );
+      return;
+    }
+
+    filtered.forEach((r) => {
+      stuResultsBody.appendChild(
+        dom('tr', {},
+          dom('td', { className: 'mono', attrs: { 'data-label': 'Semester' }, text: `Sem ${r.semester}` }),
+          dom('td', { className: 'mono', attrs: { 'data-label': 'Code' }, text: r.courseCode }),
+          dom('td', { attrs: { 'data-label': 'Subject' } },
+            dom('strong', { text: r.subject }),
+            dom('div', { className: 'card-subtitle', text: r.examSession || 'Regular' })
+          ),
+          dom('td', { className: 'tabular', attrs: { 'data-label': 'Credits' }, text: String(r.credits) }),
+          dom('td', { className: 'tabular', attrs: { 'data-label': 'Marks' }, text: `${r.marks} / ${r.maxMarks}` }),
+          dom('td', { attrs: { 'data-label': 'Grade' } }, dom('span', { className: 'pill-chip mono', text: r.grade })),
+          dom('td', { attrs: { 'data-label': 'Status' } },
+            dom('span', { className: `badge ${r.status === 'pass' ? 'badge-active' : 'badge-inactive'}`, text: r.status === 'pass' ? 'Pass' : 'Fail' })
+          )
+        )
+      );
+    });
+  }
+
+  async function loadStudentResults() {
+    try {
+      const res = await apiRequest('/api/campus/results');
+      cachedResults = res.data?.items || [];
+      const sum = res.data?.summary || {};
+      document.getElementById('resCgpaVal').textContent = Number(sum.cgpa || 0).toFixed(2);
+      document.getElementById('resPassedVal').textContent = `${sum.passedCount || 0} / ${sum.totalSubjects || 0}`;
+      document.getElementById('resCreditsVal').textContent = String(sum.earnedCredits || 0);
+      document.getElementById('resSemsVal').textContent = String((sum.semesters || []).length);
+
+      if (resSemesterFilter) {
+        const prev = resSemesterFilter.value;
+        clearEl(resSemesterFilter);
+        resSemesterFilter.appendChild(dom('option', { value: '', text: 'All Semesters' }));
+        (sum.semesters || []).forEach((s) => resSemesterFilter.appendChild(dom('option', { value: String(s), text: `Semester ${s}` })));
+        if (prev) resSemesterFilter.value = prev;
+      }
+      renderStudentResults();
+    } catch (err) {
+      showToast(err.message || 'Could not load results.', 'error');
+    }
+  }
+  resSemesterFilter?.addEventListener('change', renderStudentResults);
+  bindRefreshButton(document.getElementById('resRefreshBtn'), async () => {
+    await loadStudentResults();
+    showToast('Results refreshed.', 'success');
+  });
+
+  // --- 2. Services ---
+  const stuServiceForm = document.getElementById('stuServiceForm');
+  const svcSubmitBtn = document.getElementById('svcSubmitBtn');
+  const stuServicesList = document.getElementById('stuServicesList');
+
+  const SVC_STATUS_META = {
+    pending: { label: 'Pending', cls: 'badge-warn' },
+    in_review: { label: 'In Review', cls: 'badge-info' },
+    approved: { label: 'Approved', cls: 'badge-active' },
+    ready: { label: 'Ready for Pickup', cls: 'badge-active' },
+    rejected: { label: 'Rejected', cls: 'badge-inactive' },
+  };
+
+  function renderStudentServices(items) {
+    if (!stuServicesList) return;
+    clearEl(stuServicesList);
+    if (!items || items.length === 0) {
+      stuServicesList.appendChild(buildEmptyState({
+        icon: 'clipboard',
+        title: 'No service requests yet',
+        message: 'Submit the form on the left to request certificates, transcripts, or campus passes.',
+      }));
+      return;
+    }
+
+    items.forEach((reqItem) => {
+      const meta = SVC_STATUS_META[reqItem.status] || { label: reqItem.status, cls: 'badge-info' };
+      stuServicesList.appendChild(
+        dom('article', { className: 'campus-item-card' },
+          dom('div', { className: 'campus-item-head' },
+            dom('div', {},
+              dom('span', { className: 'eyebrow', text: reqItem.category }),
+              dom('h3', { className: 'campus-item-title', text: reqItem.subject })
+            ),
+            dom('div', { className: 'action-group' },
+              reqItem.priority === 'urgent' ? dom('span', { className: 'badge badge-warn', text: 'Urgent' }) : null,
+              dom('span', { className: `badge ${meta.cls}`, text: meta.label })
+            )
+          ),
+          dom('p', { className: 'card-subtitle', text: reqItem.details }),
+          reqItem.adminNote ? dom('div', { className: 'campus-note-box', text: `Admin note: ${reqItem.adminNote}` }) : null,
+          dom('div', { className: 'campus-item-head' },
+            dom('span', { className: 'eyebrow mono', text: `Requested ${formatDate(reqItem.createdAt)}` }),
+            reqItem.status === 'pending'
+              ? dom('button', {
+                  type: 'button',
+                  className: 'btn btn-secondary btn-sm',
+                  text: 'Cancel Request',
+                  on: {
+                    click: async () => {
+                      try {
+                        await apiRequest(`/api/campus/services/${reqItem.id}`, { method: 'DELETE' });
+                        showToast('Request cancelled.', 'success');
+                        loadStudentServices();
+                      } catch (err) {
+                        showToast(err.message || 'Could not cancel request.', 'error');
+                      }
+                    },
+                  },
+                })
+              : null
+          )
+        )
+      );
+    });
+  }
+
+  async function loadStudentServices() {
+    try {
+      const res = await apiRequest('/api/campus/services');
+      renderStudentServices(res.data?.items || []);
+    } catch (err) {
+      showToast(err.message || 'Failed to load service requests.', 'error');
+    }
+  }
+
+  stuServiceForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    clearFieldErrors(stuServiceForm);
+    const payload = {
+      category: stuServiceForm.category.value,
+      subject: stuServiceForm.subject.value.trim(),
+      priority: stuServiceForm.priority.value,
+      details: stuServiceForm.details.value.trim(),
+    };
+    const errors = {};
+    if (payload.subject.length < 3 || payload.subject.length > 120) errors.subject = 'Subject must be 3–120 chars';
+    if (payload.details.length < 5 || payload.details.length > 600) errors.details = 'Details must be 5–600 chars';
+    if (Object.keys(errors).length > 0) {
+      showFieldErrors(stuServiceForm, errors);
+      triggerShake(stuServiceForm);
+      return;
+    }
+
+    setButtonLoading(svcSubmitBtn, true, 'Submitting...', 'Submit Request');
+    try {
+      await apiRequest('/api/campus/services', { method: 'POST', body: payload });
+      stuServiceForm.reset();
+      showToast('Service request submitted.', 'success');
+      await loadStudentServices();
+    } catch (err) {
+      if (err.errors) showFieldErrors(stuServiceForm, err.errors);
+      showToast(err.message || 'Failed to submit service request.', 'error');
+    } finally {
+      setButtonLoading(svcSubmitBtn, false, 'Submitting...', 'Submit Request');
+    }
+  });
+  bindRefreshButton(document.getElementById('svcRefreshBtn'), async () => {
+    await loadStudentServices();
+    showToast('Service requests refreshed.', 'success');
+  });
+
+  // --- 3. Academic Calendar ---
+  const calDaysGrid = document.getElementById('calDaysGrid');
+  const calMonthTitle = document.getElementById('calMonthTitle');
+  const calCatFilter = document.getElementById('calCatFilter');
+  const calAgendaList = document.getElementById('calAgendaList');
+  const calAgendaTitle = document.getElementById('calAgendaTitle');
+  const calAgendaSub = document.getElementById('calAgendaSub');
+  const calShowMonthBtn = document.getElementById('calShowMonthBtn');
+
+  let calCursor = new Date();
+  let calSelectedYmd = '';
+  let cachedCalendar = [];
+
+  function renderCalendarUI() {
+    if (!calDaysGrid || !calMonthTitle) return;
+    const yr = calCursor.getFullYear();
+    const mo = calCursor.getMonth();
+    const todayYmd = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}`;
+    const catFilter = calCatFilter?.value || '';
+
+    calMonthTitle.textContent = new Date(yr, mo, 1).toLocaleDateString([], { month: 'long', year: 'numeric' });
+    const filtered = catFilter ? cachedCalendar.filter((it) => it.category === catFilter) : cachedCalendar;
+
+    const byDay = new Map();
+    filtered.forEach((it) => {
+      const ymd = toYmd(it.date);
+      if (!ymd) return;
+      if (!byDay.has(ymd)) byDay.set(ymd, []);
+      byDay.get(ymd).push(it);
+    });
+
+    const firstDayIdx = (new Date(yr, mo, 1).getDay() + 6) % 7; // Mon=0
+    const daysInMonth = new Date(yr, mo + 1, 0).getDate();
+    clearEl(calDaysGrid);
+
+    for (let i = 0; i < firstDayIdx; i += 1) {
+      calDaysGrid.appendChild(dom('span', { className: 'cal-day-btn is-pad', attrs: { 'aria-hidden': 'true' } }));
+    }
+
+    for (let d = 1; d <= daysInMonth; d += 1) {
+      const ymd = `${yr}-${String(mo + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const dayItems = byDay.get(ymd) || [];
+      const dots = dom('span', { className: 'cal-dots' });
+      dayItems.slice(0, 3).forEach((item) => dots.appendChild(dom('span', { className: `cal-dot cat-${item.category}` })));
+
+      const cls = ['cal-day-btn'];
+      if (ymd === todayYmd) cls.push('is-today');
+      if (ymd === calSelectedYmd) cls.push('is-selected');
+
+      calDaysGrid.appendChild(
+        dom('button', {
+          type: 'button',
+          className: cls.join(' '),
+          attrs: { 'aria-label': `${ymd}, ${dayItems.length} item${dayItems.length === 1 ? '' : 's'}` },
+          on: {
+            click: () => {
+              calSelectedYmd = calSelectedYmd === ymd ? '' : ymd;
+              renderCalendarUI();
+            },
+          },
+        }, dom('span', { className: 'cal-day-num', text: String(d) }), dots)
+      );
+    }
+
+    const monthPrefix = `${yr}-${String(mo + 1).padStart(2, '0')}`;
+    const agendaItems = calSelectedYmd
+      ? (byDay.get(calSelectedYmd) || [])
+      : filtered.filter((it) => toYmd(it.date).startsWith(monthPrefix));
+
+    if (calAgendaTitle) calAgendaTitle.textContent = calSelectedYmd ? `Schedule for ${calSelectedYmd}` : 'Monthly Schedule';
+    if (calAgendaSub) {
+      calAgendaSub.textContent = calSelectedYmd
+        ? 'Showing entries on selected date'
+        : `${agendaItems.length} item${agendaItems.length === 1 ? '' : 's'} in ${calMonthTitle.textContent}`;
+    }
+    if (calShowMonthBtn) calShowMonthBtn.classList.toggle('hidden', !calSelectedYmd);
+
+    clearEl(calAgendaList);
+    if (agendaItems.length === 0) {
+      calAgendaList.appendChild(buildEmptyState({
+        icon: 'calendar',
+        title: calSelectedYmd ? 'No events on this date' : 'Nothing scheduled this month',
+        message: 'Check another month or view Campus Events.',
+      }));
+      return;
+    }
+
+    const calBadgeCls = {
+      academic: 'badge-info',
+      exam: 'badge-inactive',
+      holiday: 'badge-active',
+      deadline: 'badge-warn',
+      event: 'badge-violet',
+    };
+
+    agendaItems.forEach((it) => {
+      calAgendaList.appendChild(
+        dom('article', { className: 'campus-item-card' },
+          dom('div', { className: 'campus-item-head' },
+            dom('strong', { className: 'campus-item-title', text: it.title }),
+            dom('span', { className: `badge ${calBadgeCls[it.category] || 'badge-info'}`, text: it.category })
+          ),
+          dom('div', { className: 'campus-meta-row' },
+            dom('span', {}, createIcon('calendar', 'icon-sm'), toYmd(it.date)),
+            it.location ? dom('span', {}, createIcon('map-pin', 'icon-sm'), it.location) : null
+          ),
+          it.description ? dom('p', { className: 'card-subtitle', text: it.description }) : null
+        )
+      );
+    });
+  }
+
+  async function loadStudentCalendar() {
+    try {
+      const res = await apiRequest('/api/campus/calendar');
+      cachedCalendar = res.data?.items || [];
+      renderCalendarUI();
+    } catch (err) {
+      showToast(err.message || 'Could not load calendar.', 'error');
+    }
+  }
+
+  document.getElementById('calPrevMonthBtn')?.addEventListener('click', () => {
+    calCursor = new Date(calCursor.getFullYear(), calCursor.getMonth() - 1, 1);
+    calSelectedYmd = '';
+    renderCalendarUI();
+  });
+  document.getElementById('calNextMonthBtn')?.addEventListener('click', () => {
+    calCursor = new Date(calCursor.getFullYear(), calCursor.getMonth() + 1, 1);
+    calSelectedYmd = '';
+    renderCalendarUI();
+  });
+  document.getElementById('calTodayBtn')?.addEventListener('click', () => {
+    calCursor = new Date();
+    calSelectedYmd = '';
+    renderCalendarUI();
+  });
+  calShowMonthBtn?.addEventListener('click', () => {
+    calSelectedYmd = '';
+    renderCalendarUI();
+  });
+  calCatFilter?.addEventListener('change', renderCalendarUI);
+
+  // --- 4. Campus Events & Registrations ---
+  const stuEventsGrid = document.getElementById('stuEventsGrid');
+  let cachedEvents = [];
+  let evtFilterMode = 'all';
+
+  function renderStudentEvents() {
+    if (!stuEventsGrid) return;
+    clearEl(stuEventsGrid);
+    const list = evtFilterMode === 'registered' ? cachedEvents.filter((ev) => ev.isRegistered) : cachedEvents;
+
+    if (list.length === 0) {
+      stuEventsGrid.appendChild(buildEmptyState({
+        icon: 'ticket',
+        title: evtFilterMode === 'registered' ? 'No event registrations yet' : 'No upcoming campus events',
+        message: evtFilterMode === 'registered'
+          ? 'Switch to All Events to browse workshops and reserve a seat.'
+          : 'Campus fests, tech talks, and workshops added by administration will appear here.',
+      }));
+      return;
+    }
+
+    list.forEach((ev) => {
+      const full = ev.seatsLeft <= 0 && !ev.isRegistered;
+      const actionBtn = ev.isRegistered
+        ? dom('button', {
+            type: 'button',
+            className: 'btn btn-secondary btn-sm',
+            text: 'Cancel Registration',
+            on: {
+              click: async () => {
+                try {
+                  await apiRequest(`/api/campus/events/${ev.id}/register`, { method: 'DELETE' });
+                  showToast(`Unregistered from ${ev.title}.`, 'info');
+                  await loadStudentEvents();
+                } catch (err) {
+                  showToast(err.message || 'Could not cancel registration.', 'error');
+                }
+              },
+            },
+          })
+        : dom('button', {
+            type: 'button',
+            className: 'btn btn-primary btn-sm',
+            attrs: { disabled: !ev.isOpen || full ? 'true' : undefined },
+            text: !ev.isOpen ? 'Closed' : full ? 'Full' : 'Register Now',
+            on: {
+              click: async () => {
+                try {
+                  await apiRequest(`/api/campus/events/${ev.id}/register`, { method: 'POST' });
+                  showToast(`Seat reserved for ${ev.title}!`, 'success');
+                  await loadStudentEvents();
+                } catch (err) {
+                  showToast(err.message || 'Registration failed.', 'error');
+                }
+              },
+            },
+          });
+
+      stuEventsGrid.appendChild(
+        dom('article', { className: 'campus-item-card' },
+          dom('div', { className: 'campus-item-head' },
+            dom('span', { className: 'badge badge-violet', text: ev.category }),
+            ev.isRegistered
+              ? dom('span', { className: 'badge badge-active', text: `Registered · ${ev.ticketCode}` })
+              : dom('span', { className: `badge ${ev.isOpen && ev.seatsLeft > 0 ? 'badge-info' : 'badge-inactive'}`, text: ev.isOpen ? `${ev.seatsLeft} / ${ev.maxSeats} seats left` : 'Closed' })
+          ),
+          dom('h3', { className: 'campus-item-title', text: ev.title }),
+          ev.description ? dom('p', { className: 'card-subtitle', text: ev.description }) : null,
+          dom('div', { className: 'campus-meta-row' },
+            dom('span', {}, createIcon('calendar', 'icon-sm'), `${toYmd(ev.eventDate)} · ${ev.timeSlot}`),
+            dom('span', {}, createIcon('map-pin', 'icon-sm'), ev.venue)
+          ),
+          dom('div', { className: 'campus-item-head' },
+            dom('span', { className: 'eyebrow', text: ev.organizer }),
+            actionBtn
+          )
+        )
+      );
+    });
+  }
+
+  async function loadStudentEvents() {
+    try {
+      const res = await apiRequest('/api/campus/events');
+      cachedEvents = res.data?.items || [];
+      renderStudentEvents();
+    } catch (err) {
+      showToast(err.message || 'Failed to load events.', 'error');
+    }
+  }
+
+  wireSegmented('#evtFilterTabs .seg-btn', 'evfilter', (val) => {
+    evtFilterMode = val || 'all';
+    renderStudentEvents();
+  });
+  bindRefreshButton(document.getElementById('evtRefreshBtn'), async () => {
+    await loadStudentEvents();
+    showToast('Events refreshed.', 'success');
+  });
+
+  // --- 5. Contact Mentors ---
+  const mntSelect = document.getElementById('mntSelect');
+  const stuMentorForm = document.getElementById('stuMentorForm');
+  const mntSendBtn = document.getElementById('mntSendBtn');
+  const stuMentorDirectory = document.getElementById('stuMentorDirectory');
+  const stuMentorInquiries = document.getElementById('stuMentorInquiries');
+
+  function renderMentorSection(mentors, inquiries) {
+    if (mntSelect) {
+      const prev = mntSelect.value;
+      clearEl(mntSelect);
+      mntSelect.appendChild(dom('option', { value: '', text: mentors.length ? 'Choose a mentor...' : 'No mentors available' }));
+      mentors.forEach((m) => mntSelect.appendChild(dom('option', { value: m.id, text: `${m.name} (${m.department})` })));
+      if (prev && mentors.some((m) => m.id === prev)) mntSelect.value = prev;
+    }
+
+    if (stuMentorDirectory) {
+      clearEl(stuMentorDirectory);
+      if (mentors.length === 0) {
+        stuMentorDirectory.appendChild(buildEmptyState({
+          icon: 'message-circle',
+          title: 'No mentors assigned yet',
+          message: 'Department faculty advisors added by administration will appear here.',
+        }));
+      } else {
+        mentors.forEach((m, idx) => {
+          const av = dom('span');
+          renderAvatar(av, { name: m.name, sizeClass: 'avatar-md', colorShift: idx });
+          stuMentorDirectory.appendChild(
+            dom('article', { className: 'campus-item-card' },
+              dom('div', { className: 'user-cell' }, av,
+                dom('div', { className: 'user-cell-meta' },
+                  dom('strong', { className: 'user-cell-name', text: m.name }),
+                  dom('div', { className: 'card-subtitle user-cell-sub', text: `${m.designation} · ${m.department}` })
+                )
+              ),
+              m.specialization ? dom('p', { className: 'card-subtitle', text: m.specialization }) : null,
+              dom('div', { className: 'campus-meta-row' },
+                m.officeRoom ? dom('span', {}, createIcon('map-pin', 'icon-sm'), m.officeRoom) : null,
+                m.officeHours ? dom('span', {}, createIcon('calendar', 'icon-sm'), m.officeHours) : null
+              ),
+              dom('div', { className: 'action-group' },
+                dom('button', {
+                  type: 'button',
+                  className: 'btn btn-primary btn-sm',
+                  text: 'Message Mentor',
+                  on: {
+                    click: () => {
+                      if (mntSelect) mntSelect.value = m.id;
+                      document.getElementById('mntSubject')?.focus();
+                    },
+                  },
+                }),
+                dom('button', {
+                  type: 'button',
+                  className: 'btn btn-secondary btn-sm',
+                  text: 'Copy Email',
+                  on: { click: () => copyToClipboard(m.email, `Copied ${m.email}`) },
+                })
+              )
+            )
+          );
+        });
+      }
+    }
+
+    if (stuMentorInquiries) {
+      clearEl(stuMentorInquiries);
+      if (inquiries.length === 0) {
+        stuMentorInquiries.appendChild(buildEmptyState({
+          icon: 'mail',
+          title: 'No sent messages yet',
+          message: 'Use the form on the left to contact a faculty mentor.',
+        }));
+      } else {
+        inquiries.forEach((inq) => {
+          const stCls = inq.status === 'resolved' ? 'badge-active' : inq.status === 'replied' ? 'badge-info' : 'badge-warn';
+          stuMentorInquiries.appendChild(
+            dom('article', { className: 'campus-item-card' },
+              dom('div', { className: 'campus-item-head' },
+                dom('div', {},
+                  dom('span', { className: 'eyebrow', text: `To: ${inq.mentorName} (${inq.mentorDepartment})` }),
+                  dom('h4', { className: 'campus-item-title', text: inq.subject })
+                ),
+                dom('span', { className: `badge ${stCls}`, text: inq.status })
+              ),
+              dom('p', { className: 'card-subtitle', text: inq.message }),
+              inq.reply ? dom('div', { className: 'campus-note-box', text: `Mentor reply: ${inq.reply}` }) : null,
+              dom('span', { className: 'eyebrow mono', text: formatDate(inq.createdAt) })
+            )
+          );
+        });
+      }
+    }
+  }
+
+  async function loadStudentMentors() {
+    try {
+      const [mRes, iRes] = await Promise.all([
+        apiRequest('/api/campus/mentors'),
+        apiRequest('/api/campus/mentor-inquiries'),
+      ]);
+      renderMentorSection(mRes.data?.items || [], iRes.data?.items || []);
+    } catch (err) {
+      showToast(err.message || 'Could not load mentors.', 'error');
+    }
+  }
+
+  stuMentorForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    clearFieldErrors(stuMentorForm);
+    const payload = {
+      mentorId: mntSelect?.value || '',
+      subject: stuMentorForm.subject.value.trim(),
+      message: stuMentorForm.message.value.trim(),
+    };
+    const errors = {};
+    if (!payload.mentorId) errors.mentorId = 'Please choose a mentor';
+    if (payload.subject.length < 3 || payload.subject.length > 120) errors.subject = 'Subject must be 3–120 chars';
+    if (payload.message.length < 5 || payload.message.length > 800) errors.message = 'Message must be 5–800 chars';
+    if (Object.keys(errors).length > 0) {
+      showFieldErrors(stuMentorForm, errors);
+      triggerShake(stuMentorForm);
+      return;
+    }
+
+    setButtonLoading(mntSendBtn, true, 'Sending...', 'Send Message');
+    try {
+      await apiRequest('/api/campus/mentor-inquiries', { method: 'POST', body: payload });
+      stuMentorForm.reset();
+      showToast('Message sent to mentor.', 'success');
+      await loadStudentMentors();
+    } catch (err) {
+      if (err.errors) showFieldErrors(stuMentorForm, err.errors);
+      showToast(err.message || 'Could not send message.', 'error');
+    } finally {
+      setButtonLoading(mntSendBtn, false, 'Sending...', 'Send Message');
+    }
+  });
+  bindRefreshButton(document.getElementById('mntRefreshBtn'), async () => {
+    await loadStudentMentors();
+    showToast('Mentors refreshed.', 'success');
+  });
+
+  // --- 6. Fee & Payments ---
+  const feeStatusFilter = document.getElementById('feeStatusFilter');
+  const stuFeeList = document.getElementById('stuFeeList');
+  const feePayBackdrop = document.getElementById('feePayBackdrop');
+  const feePayModal = document.getElementById('feePayModal');
+  const feePayForm = document.getElementById('feePayForm');
+  const confirmFeePayBtn = document.getElementById('confirmFeePayBtn');
+  const feeReceiptBackdrop = document.getElementById('feeReceiptBackdrop');
+  const feeReceiptModal = document.getElementById('feeReceiptModal');
+  const feeReceiptBody = document.getElementById('feeReceiptBody');
+
+  let cachedFees = [];
+  let activePayFeeId = null;
+
+  const feePayTrap = createFocusTrap(feePayModal, () => {
+    feePayBackdrop.classList.add('hidden');
+    feePayTrap.deactivate();
+  });
+  const feeReceiptTrap = createFocusTrap(feeReceiptModal, () => {
+    feeReceiptBackdrop.classList.add('hidden');
+    feeReceiptTrap.deactivate();
+  });
+
+  document.getElementById('closeFeePayBtn')?.addEventListener('click', () => { feePayBackdrop.classList.add('hidden'); feePayTrap.deactivate(); });
+  document.getElementById('cancelFeePayBtn')?.addEventListener('click', () => { feePayBackdrop.classList.add('hidden'); feePayTrap.deactivate(); });
+  feePayBackdrop?.addEventListener('click', (e) => { if (e.target === feePayBackdrop) { feePayBackdrop.classList.add('hidden'); feePayTrap.deactivate(); } });
+
+  document.getElementById('closeFeeReceiptBtn')?.addEventListener('click', () => { feeReceiptBackdrop.classList.add('hidden'); feeReceiptTrap.deactivate(); });
+  document.getElementById('dismissFeeReceiptBtn')?.addEventListener('click', () => { feeReceiptBackdrop.classList.add('hidden'); feeReceiptTrap.deactivate(); });
+  feeReceiptBackdrop?.addEventListener('click', (e) => { if (e.target === feeReceiptBackdrop) { feeReceiptBackdrop.classList.add('hidden'); feeReceiptTrap.deactivate(); } });
+
+  function openFeeReceiptModal(fee) {
+    if (!feeReceiptBody) return;
+    clearEl(feeReceiptBody);
+    [
+      ['Receipt Number', fee.receiptNo || '-'],
+      ['Student Name', currentStudent?.name || fee.studentName || '-'],
+      ['Registration No.', currentStudent?.registrationNo || fee.registrationNo || '-'],
+      ['Academic Term', fee.term],
+      ['Fee Category', `${fee.category} — ${fee.title}`],
+      ['Amount Paid', formatINR(fee.amount)],
+      ['Payment Mode', fee.paymentMode || 'Verified'],
+      ['Reference / UTR', fee.paymentRef || '-'],
+      ['Paid On', formatDate(fee.paidAt || fee.createdAt)],
+    ].forEach(([label, val]) => {
+      feeReceiptBody.appendChild(dom('div', { className: 'fee-receipt-row' }, dom('span', { className: 'muted', text: label }), dom('strong', { text: String(val) })));
+    });
+    feeReceiptBackdrop.classList.remove('hidden');
+    feeReceiptTrap.activate();
+  }
+
+  function renderStudentFees() {
+    if (!stuFeeList) return;
+    clearEl(stuFeeList);
+    const stFilter = feeStatusFilter?.value || '';
+    const list = stFilter ? cachedFees.filter((f) => f.status === stFilter) : cachedFees;
+
+    if (list.length === 0) {
+      stuFeeList.appendChild(buildEmptyState({
+        icon: 'wallet',
+        title: 'No fee invoices found',
+        message: 'Tuition, hostel, and examination invoices issued to your account will appear here.',
+      }));
+      return;
+    }
+
+    const feeBadgeMap = {
+      paid: { label: 'Paid', cls: 'badge-active' },
+      submitted: { label: 'Submitted · Pending Verification', cls: 'badge-info' },
+      pending: { label: 'Pending', cls: 'badge-warn' },
+      overdue: { label: 'Overdue', cls: 'badge-inactive' },
+    };
+
+    list.forEach((fee) => {
+      const meta = feeBadgeMap[fee.status] || { label: fee.status, cls: 'badge-info' };
+      const actionEl = fee.status === 'paid'
+        ? dom('button', {
+            type: 'button',
+            className: 'btn btn-secondary btn-sm',
+            text: 'View Receipt',
+            on: { click: () => openFeeReceiptModal(fee) },
+          })
+        : fee.status === 'submitted'
+          ? dom('span', { className: 'eyebrow mono', text: `Ref: ${fee.paymentRef}` })
+          : dom('button', {
+              type: 'button',
+              className: 'btn btn-primary btn-sm',
+              text: 'Submit Payment Ref',
+              on: {
+                click: () => {
+                  activePayFeeId = fee.id;
+                  feePayForm.reset();
+                  clearFieldErrors(feePayForm);
+                  document.getElementById('feePaySub').textContent = `${fee.title} (${fee.term}) · ${formatINR(fee.amount)}`;
+                  feePayBackdrop.classList.remove('hidden');
+                  feePayTrap.activate();
+                },
+              },
+            });
+
+      stuFeeList.appendChild(
+        dom('article', { className: 'campus-item-card' },
+          dom('div', { className: 'campus-item-head' },
+            dom('div', {},
+              dom('span', { className: 'eyebrow', text: `${fee.term} · ${fee.category}` }),
+              dom('h3', { className: 'campus-item-title', text: fee.title })
+            ),
+            dom('span', { className: `badge ${meta.cls}`, text: meta.label })
+          ),
+          dom('div', { className: 'campus-meta-row' },
+            dom('span', {}, createIcon('wallet', 'icon-sm'), formatINR(fee.amount)),
+            dom('span', {}, createIcon('calendar', 'icon-sm'), `Due ${formatDate(fee.dueDate)}`),
+            fee.receiptNo ? dom('span', { className: 'mono', text: fee.receiptNo }) : null
+          ),
+          fee.adminNote ? dom('div', { className: 'campus-note-box', text: `Note: ${fee.adminNote}` }) : null,
+          dom('div', { className: 'campus-item-head' },
+            dom('span', { className: 'eyebrow', text: fee.paidAt ? `Paid ${formatDate(fee.paidAt)}` : 'Awaiting settlement' }),
+            actionEl
+          )
+        )
+      );
+    });
+  }
+
+  async function loadStudentFees() {
+    try {
+      const res = await apiRequest('/api/campus/fees');
+      cachedFees = res.data?.items || [];
+      const sum = res.data?.summary || {};
+      document.getElementById('feeTotalVal').textContent = formatINR(sum.totalBilled);
+      document.getElementById('feePaidVal').textContent = formatINR(sum.totalPaid);
+      document.getElementById('feeDueVal').textContent = formatINR(sum.balanceDue);
+      document.getElementById('feeCountVal').textContent = String(sum.count || 0);
+      renderStudentFees();
+    } catch (err) {
+      showToast(err.message || 'Could not load fee ledger.', 'error');
+    }
+  }
+
+  feePayForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!activePayFeeId) return;
+    clearFieldErrors(feePayForm);
+    const payload = {
+      paymentMode: feePayForm.paymentMode.value,
+      paymentRef: feePayForm.paymentRef.value.trim(),
+    };
+    if (payload.paymentRef.length < 3 || payload.paymentRef.length > 80) {
+      showFieldErrors(feePayForm, { paymentRef: 'Transaction reference must be 3–80 chars' });
+      triggerShake(feePayForm);
+      return;
+    }
+
+    setButtonLoading(confirmFeePayBtn, true, 'Submitting...', 'Submit Reference');
+    try {
+      await apiRequest(`/api/campus/fees/${activePayFeeId}/submit`, { method: 'POST', body: payload });
+      feePayBackdrop.classList.add('hidden');
+      feePayTrap.deactivate();
+      showToast('Payment reference submitted for admin verification.', 'success');
+      await loadStudentFees();
+    } catch (err) {
+      if (err.errors) showFieldErrors(feePayForm, err.errors);
+      showToast(err.message || 'Submission failed.', 'error');
+    } finally {
+      setButtonLoading(confirmFeePayBtn, false, 'Submitting...', 'Submit Reference');
+    }
+  });
+  feeStatusFilter?.addEventListener('change', renderStudentFees);
+  bindRefreshButton(document.getElementById('feeRefreshBtn'), async () => {
+    await loadStudentFees();
+    showToast('Fee ledger refreshed.', 'success');
+  });
+
   const unsavedTrap = createFocusTrap(unsavedModal, () => {
     unsavedBackdrop.classList.add('hidden');
     unsavedTrap.deactivate();
   });
+
+  const coverModalTrap = createFocusTrap(coverPickerModal, closeCoverModal);
+
+  function closeCoverModal() {
+    coverPickerBackdrop.classList.add('hidden');
+    coverModalTrap.deactivate();
+  }
+
+  function updateCoverPreviewDisplay(idStr) {
+    selectedPickerCoverId = idStr || '';
+    if (!coverPreviewImg || !coverPreviewLabel) return;
+    if (!selectedPickerCoverId) {
+      coverPreviewImg.classList.add('hidden');
+      coverPreviewImg.classList.remove('is-loaded');
+      coverPreviewImg.removeAttribute('src');
+      coverPreviewLabel.textContent = 'Default · Campus Skyline';
+      return;
+    }
+    const found = showcaseItemsCache.find((it) => String(it.id) === selectedPickerCoverId);
+    coverPreviewLabel.textContent = found ? found.title : 'Campus cover photo';
+    fetchCachedPhoto(`/api/showcase/${selectedPickerCoverId}/image`)
+      .then((url) => {
+        if (!url || selectedPickerCoverId !== (idStr || '')) return;
+        coverPreviewImg.src = url;
+        coverPreviewImg.classList.remove('hidden');
+        requestAnimationFrame(() => coverPreviewImg.classList.add('is-loaded'));
+      })
+      .catch(() => {});
+  }
+
+  function syncCoverRadioSelection(nextId, focusTarget = false) {
+    const val = nextId || '';
+    updateCoverPreviewDisplay(val);
+    const radios = Array.from(coverRadioGrid.querySelectorAll('.cover-option-btn'));
+    radios.forEach((btn) => {
+      const selected = (btn.dataset.coverId || '') === val;
+      btn.setAttribute('aria-checked', String(selected));
+      btn.setAttribute('tabindex', selected ? '0' : '-1');
+      btn.classList.toggle('selected', selected);
+      if (selected && focusTarget) btn.focus();
+    });
+  }
+
+  function renderCoverRadioOptions(items) {
+    clearEl(coverRadioGrid);
+    coverEmptyMsg.classList.toggle('hidden', items.length > 0);
+
+    const options = [{ id: '', title: 'Default', isDefault: true }].concat(items);
+    options.forEach((opt, idx) => {
+      const idStr = opt.id ? String(opt.id) : '';
+      const isSelected = (currentStudent?.coverImageId ? String(currentStudent.coverImageId) : '') === idStr;
+
+      const thumbEl = dom('div', { className: 'cover-option-thumb' });
+      if (opt.isDefault && skylineTpl) {
+        thumbEl.appendChild(cloneSkylineSvg(`opt_${idx}`));
+      } else {
+        const img = dom('img', { className: 'cs-thumb-img hidden', attrs: { alt: opt.title } });
+        const ph = dom('span', { className: 'eyebrow', text: 'Loading...' });
+        thumbEl.append(ph, img);
+        fetchCachedPhoto(`/api/showcase/${idStr}/image`)
+          .then((url) => {
+            if (!url) { ph.textContent = 'Unavailable'; return; }
+            img.src = url;
+            img.classList.remove('hidden');
+            ph.classList.add('hidden');
+          })
+          .catch(() => { ph.textContent = 'Error'; });
+      }
+
+      const checkTag = dom('span', { className: 'cover-option-check', aria: { hidden: 'true' } }, createIcon('check', 'icon-sm'));
+      thumbEl.appendChild(checkTag);
+
+      const radioBtn = dom('button', {
+        type: 'button',
+        className: `cover-option-btn${isSelected ? ' selected' : ''}`,
+        attrs: {
+          role: 'radio',
+          'aria-checked': String(isSelected),
+          tabindex: isSelected ? '0' : '-1',
+          'data-cover-id': idStr,
+        },
+        on: {
+          click: () => syncCoverRadioSelection(idStr, false),
+          keydown: (e) => {
+            const buttons = Array.from(coverRadioGrid.querySelectorAll('.cover-option-btn'));
+            let targetIdx = -1;
+            if (e.key === 'ArrowRight' || e.key === 'ArrowDown') targetIdx = (idx + 1) % buttons.length;
+            else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') targetIdx = (idx - 1 + buttons.length) % buttons.length;
+            else if (e.key === 'Home') targetIdx = 0;
+            else if (e.key === 'End') targetIdx = buttons.length - 1;
+            else if (e.key === ' ' || e.key === 'Enter') {
+              e.preventDefault();
+              syncCoverRadioSelection(idStr, false);
+              return;
+            }
+            if (targetIdx !== -1) {
+              e.preventDefault();
+              syncCoverRadioSelection(buttons[targetIdx].dataset.coverId || '', true);
+            }
+          },
+        },
+      },
+        thumbEl,
+        dom('span', { className: 'cover-option-title', text: opt.title })
+      );
+      coverRadioGrid.appendChild(radioBtn);
+    });
+    syncCoverRadioSelection(currentStudent?.coverImageId ? String(currentStudent.coverImageId) : '', false);
+  }
+
+  async function openCoverModal() {
+    coverPickerBackdrop.classList.remove('hidden');
+    coverModalTrap.activate();
+    clearEl(coverRadioGrid);
+    coverEmptyMsg.classList.add('hidden');
+    coverRadioGrid.appendChild(dom('span', { className: 'card-subtitle', text: 'Loading campus covers...' }));
+    try {
+      const res = await apiRequest('/api/showcase');
+      showcaseItemsCache = res.data?.items || [];
+      renderCoverRadioOptions(showcaseItemsCache);
+    } catch (err) {
+      showcaseItemsCache = [];
+      renderCoverRadioOptions([]);
+      showToast(err.message || 'Could not load campus photos.', 'error');
+    }
+  }
+
+  if (changeCoverBtn) changeCoverBtn.addEventListener('click', openCoverModal);
+  if (closeCoverModalBtn) closeCoverModalBtn.addEventListener('click', closeCoverModal);
+  if (cancelCoverBtn) cancelCoverBtn.addEventListener('click', closeCoverModal);
+  if (coverPickerBackdrop) {
+    coverPickerBackdrop.addEventListener('click', (e) => {
+      if (e.target === coverPickerBackdrop) closeCoverModal();
+    });
+  }
+  if (applyCoverBtn) {
+    applyCoverBtn.addEventListener('click', async () => {
+      const chosen = selectedPickerCoverId || null;
+      setButtonLoading(applyCoverBtn, true, 'Applying...', 'Apply');
+      try {
+        await apiRequest('/api/students/profile/cover', {
+          method: 'PUT',
+          body: { coverImageId: chosen },
+        });
+        if (currentStudent) currentStudent.coverImageId = chosen;
+        closeCoverModal();
+        await applyStudentCover(chosen, { crossfade: true });
+        showToast(chosen ? 'Profile cover updated.' : 'Reverted to default skyline cover.', 'success');
+      } catch (err) {
+        showToast(err.message || 'Failed to update profile cover.', 'error');
+      } finally {
+        setButtonLoading(applyCoverBtn, false, 'Applying...', 'Apply');
+      }
+    });
+  }
 
   function navigateTo(hashTarget) {
     const clean = hashTarget.replace(/^#/, '');
@@ -605,6 +1725,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       const tab = btn.dataset.ptab;
       window.location.hash = tab === 'overview' ? '#basic-details' : `#basic-details/${tab}`;
     });
+  });
+
+  document.querySelectorAll('#subviewNavRail .subview-pill').forEach((pill) => {
+    pill.addEventListener('click', () => navigateTo(pill.dataset.subroute));
   });
 
   [
@@ -900,6 +2024,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     staticActions: [
       { icon: 'user', label: 'Go to Home', hint: 'Dashboard', run: () => navigateTo('home') },
       { icon: 'book', label: 'Go to Profile Overview', hint: 'Profile', run: () => navigateTo('basic-details') },
+      { icon: 'award', label: 'Go to Results', hint: 'GPA & Grades', run: () => navigateTo('results') },
+      { icon: 'clipboard', label: 'Go to Services', hint: 'Certificates', run: () => navigateTo('services') },
+      { icon: 'calendar', label: 'Go to Calendar', hint: 'Schedule', run: () => navigateTo('calendar') },
+      { icon: 'ticket', label: 'Go to Events', hint: 'Register', run: () => navigateTo('events') },
+      { icon: 'message-circle', label: 'Go to Contact Mentors', hint: 'Advisors', run: () => navigateTo('mentors') },
+      { icon: 'wallet', label: 'Go to Fee & Payments', hint: 'Dues & Receipts', run: () => navigateTo('fee') },
       { icon: 'edit', label: 'Go to Edit Profile', hint: 'Edit', run: () => navigateTo('edit-profile') },
       { icon: 'image', label: 'Go to Photo', hint: 'Upload', run: () => navigateTo('photo') },
       { icon: 'megaphone', label: 'Go to Announcements', hint: 'Notices', run: () => navigateTo('announcements') },
@@ -915,10 +2045,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     const authData = await requireAuthAndRole('student');
     if (!authData) return;
 
-    const [profileRes, annRes, actRes] = await Promise.all([
+    const [profileRes, annRes, actRes, showcaseRes] = await Promise.all([
       apiRequest('/api/students/profile'),
       apiRequest('/api/announcements?limit=20').catch(() => ({ data: { items: [] } })),
       apiRequest('/api/auth/activity').catch(() => ({ data: { items: [] } })),
+      apiRequest('/api/showcase/partners').catch(() => ({ data: null })),
     ]);
 
     cachedAnnouncements = annRes.data?.items || [];
@@ -927,6 +2058,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     hydrateProfileData(profileRes.data);
     renderAnnouncements(cachedAnnouncements);
     renderActivity(cachedActivity);
+
+    const sc = showcaseRes?.data;
+    const scSection = document.getElementById('showcaseSection');
+    if (sc && sc.enabled && Array.isArray(sc.items) && sc.items.length > 0 && scSection) {
+      document.getElementById('showcaseHeading').textContent = sc.heading || 'Campus Hiring & Partner Network';
+      const subEl = document.getElementById('showcaseSubtitle');
+      subEl.textContent = sc.subheading || '';
+      subEl.classList.toggle('hidden', !sc.subheading);
+      renderShowcaseMarquee(document.getElementById('showcaseMarquee'), sc.items, sc.speedSec);
+      scSection.classList.remove('hidden');
+    }
     await loadProtectedPhoto();
 
     loadingSkeleton.classList.add('hidden');

@@ -38,6 +38,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     renderBellPopoverList,
     renderAnnouncementCard,
     renderActivityRows,
+    renderShowcaseMarquee,
     createFocusTrap,
     markAnnouncementsSeen,
     buildEmptyState,
@@ -61,7 +62,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     students: document.getElementById('secStudents'),
     users: document.getElementById('secUsers'),
     faculty: document.getElementById('secFaculty'),
+    results: document.getElementById('secResults'),
+    services: document.getElementById('secServices'),
+    fees: document.getElementById('secFees'),
+    calendar: document.getElementById('secCalendar'),
+    events: document.getElementById('secEvents'),
+    mentors: document.getElementById('secMentors'),
     announcements: document.getElementById('secAnnouncements'),
+    showcase: document.getElementById('secShowcase'),
+    campusShowcase: document.getElementById('secCampusShowcase'),
     export: document.getElementById('secExport'),
     securityLog: document.getElementById('secSecurityLog'),
     profile: document.getElementById('secProfile'),
@@ -72,7 +81,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     students: ['Students', 'Students Directory'],
     users: ['Users', 'User Governance'],
     faculty: ['Faculty', 'Faculty Directory'],
+    results: ['Results', 'Student Results'],
+    services: ['Services Desk', 'Services & Requests'],
+    fees: ['Fee & Billing', 'Fee & Payments'],
+    calendar: ['Calendar', 'Campus Calendar'],
+    events: ['Events', 'Campus Events'],
+    mentors: ['Mentors', 'Mentors & Inquiries'],
     announcements: ['Announcements', 'Announcements'],
+    showcase: ['Showcase', 'Partner Showcase'],
+    campusShowcase: ['Campus Showcase', 'Campus Showcase'],
     export: ['Export', 'CSV Export'],
     securityLog: ['Security Log', 'Security Log'],
     profile: ['Account', 'Admin Profile'],
@@ -115,6 +132,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   const overviewUpdatedAt = document.getElementById('overviewUpdatedAt');
   const overviewFailed24hPill = document.getElementById('overviewFailed24hPill');
   const sidebarSecAlertBadge = document.getElementById('sidebarSecAlertBadge');
+  const sidebarFeeVerifyBadge = document.getElementById('sidebarFeeVerifyBadge');
+  const sidebarMentorOpenBadge = document.getElementById('sidebarMentorOpenBadge');
   const departmentDatalist = document.getElementById('departmentDatalist');
 
   // Security Log
@@ -228,7 +247,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   let compactMode = false;
 
   const selectedStudentIds = new Set();
-  const dirtySections = new Set(['students', 'users', 'faculty', 'securityLog', 'profile']);
+  const dirtySections = new Set(['students', 'users', 'faculty', 'results', 'services', 'fees', 'calendar', 'events', 'mentors', 'showcase', 'campusShowcase', 'securityLog', 'profile']);
 
   const annFilter = { audience: '', search: '' };
   const studentState = { page: 1, limit: 10, total: 0, search: '', department: '', year: '', isActive: '', sort: 'newest' };
@@ -584,6 +603,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (name === 'students') await loadStudents();
     else if (name === 'users') await loadUsers();
     else if (name === 'faculty') await loadFacultyGrid();
+    else if (name === 'results') await loadAdminResults();
+    else if (name === 'services') await loadAdminServices();
+    else if (name === 'fees') await loadAdminFees();
+    else if (name === 'calendar') await loadAdminCalendar();
+    else if (name === 'events') await loadAdminEvents();
+    else if (name === 'mentors') await loadAdminMentors();
+    else if (name === 'showcase') await loadAdminShowcase();
+    else if (name === 'campusShowcase') await loadCampusShowcase();
     else if (name === 'securityLog') await loadSecurityLog();
     else if (name === 'profile') await loadAdminOwnActivity();
   }
@@ -633,6 +660,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     clearPhotoCache();
     if (currentSection === 'overview') await Promise.all([loadStats(), loadOverviewActivityFeed()]);
     else if (currentSection === 'announcements') await loadAnnouncements();
+    else if (currentSection === 'campusShowcase') await loadCampusShowcase();
     else if (currentSection === 'export') await refreshExportEstimate();
     else await ensureSectionLoaded(currentSection, true);
     if (announce) showToast(`${SECTION_TITLES[currentSection][0]} refreshed.`, 'success');
@@ -667,7 +695,24 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   let gChordPending = false;
   let gChordTimer = null;
-  const G_JUMP_MAP = { o: 'overview', s: 'students', u: 'users', f: 'faculty', a: 'announcements', x: 'export', l: 'securityLog', p: 'profile' };
+  const G_JUMP_MAP = {
+    o: 'overview',
+    s: 'students',
+    u: 'users',
+    f: 'faculty',
+    r: 'results',
+    v: 'services',
+    b: 'fees',
+    k: 'calendar',
+    e: 'events',
+    m: 'mentors',
+    a: 'announcements',
+    h: 'showcase',
+    c: 'campusShowcase',
+    x: 'export',
+    l: 'securityLog',
+    p: 'profile',
+  };
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
@@ -795,6 +840,36 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById(id).addEventListener('click', () => {
       if (activeDrawerStudent?.[key]) copyToClipboard(activeDrawerStudent[key], label);
     });
+  });
+
+  document.getElementById('opsServicesCard')?.addEventListener('click', () => {
+    if (admSvcStatusFilter) admSvcStatusFilter.value = 'pending';
+    dirtySections.delete('services');
+    switchSection('services');
+    loadAdminServices();
+  });
+  document.getElementById('opsFeeCard')?.addEventListener('click', () => switchSection('fees'));
+  document.getElementById('opsMentorsCard')?.addEventListener('click', () => switchSection('mentors'));
+  document.getElementById('opsEventsCard')?.addEventListener('click', () => switchSection('events'));
+
+  document.getElementById('drawerPubResultBtn')?.addEventListener('click', async () => {
+    const target = activeDrawerStudent;
+    if (!target) return;
+    closeViewDrawer();
+    switchSection('results');
+    await loadAdminResults();
+    if (admResStudent) admResStudent.value = String(target.id || target._id);
+    document.getElementById('admResCode')?.focus();
+  });
+
+  document.getElementById('drawerIssueFeeBtn')?.addEventListener('click', async () => {
+    const target = activeDrawerStudent;
+    if (!target) return;
+    closeViewDrawer();
+    switchSection('fees');
+    await loadAdminFees();
+    if (admFeeStudent) admFeeStudent.value = String(target.id || target._id);
+    document.getElementById('admFeeTitle')?.focus();
   });
 
   document.getElementById('drawerEditBtn').addEventListener('click', () => {
@@ -1060,6 +1135,29 @@ document.addEventListener('DOMContentLoaded', async () => {
       animateCountUp(document.getElementById('statRecent7d'), stats.recentRegistrations7d);
       document.getElementById('statInactiveSub').textContent = `${stats.inactiveUsers} inactive`;
 
+      const ops = stats.operationsSummary || {};
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt('opsPendingSvcVal', String(ops.pendingServices || 0));
+      setTxt('opsSubmittedFeeVal', String(ops.submittedFees || 0));
+      setTxt('opsDueBadge', `${formatINR(ops.balanceDueTotal || 0)} due`);
+      setTxt('opsOpenInqVal', String(ops.openInquiries || 0));
+      setTxt('opsActiveMentorBadge', `${ops.activeMentors || 0} mentor${ops.activeMentors === 1 ? '' : 's'}`);
+      setTxt('opsOpenEventsVal', String(ops.upcomingEvents || 0));
+      setTxt('opsResultsCountBadge', `${ops.publishedResults || 0} result${ops.publishedResults === 1 ? '' : 's'}`);
+
+      if (sidebarSvcPendingBadge) {
+        sidebarSvcPendingBadge.textContent = String(ops.pendingServices || 0);
+        sidebarSvcPendingBadge.classList.toggle('hidden', (ops.pendingServices || 0) <= 0);
+      }
+      if (sidebarFeeVerifyBadge) {
+        sidebarFeeVerifyBadge.textContent = String(ops.submittedFees || 0);
+        sidebarFeeVerifyBadge.classList.toggle('hidden', (ops.submittedFees || 0) <= 0);
+      }
+      if (sidebarMentorOpenBadge) {
+        sidebarMentorOpenBadge.textContent = String(ops.openInquiries || 0);
+        sidebarMentorOpenBadge.classList.toggle('hidden', (ops.openInquiries || 0) <= 0);
+      }
+
       const prev = stats.previousPeriod || {};
       formatDelta('deltaStudents', prev.studentsDelta7d || 0);
       formatDelta('deltaFaculty', prev.facultyDelta7d || 0);
@@ -1250,6 +1348,18 @@ document.addEventListener('DOMContentLoaded', async () => {
           actEl.appendChild(buildEmptyState({ icon: 'alert', title: 'Could not load activity', message: 'Unable to fetch login activity.' }));
         });
       }
+
+      ['drawerSnapCgpa', 'drawerSnapFeeDue', 'drawerSnapAct'].forEach((elId) => {
+        const el = document.getElementById(elId);
+        if (el) el.textContent = '...';
+      });
+      apiRequest(`/api/campus/students/${s.id || studentId}/summary`).then((sumRes) => {
+        if (activeDrawerStudent?.id !== (s.id || studentId)) return;
+        const sm = sumRes.data || {};
+        document.getElementById('drawerSnapCgpa').textContent = sm.totalResults ? Number(sm.cgpa || 0).toFixed(2) : 'N/A';
+        document.getElementById('drawerSnapFeeDue').textContent = formatINR(sm.feeBalanceDue || 0);
+        document.getElementById('drawerSnapAct').textContent = `${sm.registeredEvents || 0} evt · ${sm.pendingServices || 0} svc`;
+      }).catch(() => {});
     } catch (err) {
       showToast(err.message || 'Failed to load student details.', 'error');
     }
@@ -1701,7 +1811,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             }, createIcon('copy', 'icon-sm'))
           ),
           dom('div', { className: 'fac-card-meta-bar' },
-            dom('span', { className: `badge ${f.isActive ? 'badge-active' : 'badge-inactive'}`, text: f.isActive ? 'Active' : 'Inactive' }),
+            dom('div', { className: 'action-group' },
+              dom('span', { className: `badge ${f.isActive ? 'badge-active' : 'badge-inactive'}`, text: f.isActive ? 'Active' : 'Inactive' }),
+              f.isActive ? dom('span', { className: 'badge badge-info', text: 'Mentor' }) : null
+            ),
             dom('span', { className: 'eyebrow mono', text: `Joined ${formatDate(f.createdAt)}` })
           ),
           dom('div', { className: 'fac-card-actions' },
@@ -1737,6 +1850,1715 @@ document.addEventListener('DOMContentLoaded', async () => {
       showToast(err.message || 'Failed to load faculty list.', 'error');
     }
   }
+
+  // Partner Showcase Admin Manager (Student Digital ID Marquee)
+  const scEnabledInput = document.getElementById('scEnabledInput');
+  const scHeadingInput = document.getElementById('scHeadingInput');
+  const scSubheadingInput = document.getElementById('scSubheadingInput');
+  const scSpeedSelect = document.getElementById('scSpeedSelect');
+  const scAddPartnerForm = document.getElementById('scAddPartnerForm');
+  const scNewName = document.getElementById('scNewName');
+  const scNewCategory = document.getElementById('scNewCategory');
+  const scNewAccent = document.getElementById('scNewAccent');
+  const scAddError = document.getElementById('scAddError');
+  const scPartnerList = document.getElementById('scPartnerList');
+  const scPreviewMarquee = document.getElementById('scPreviewMarquee');
+  const scPreviewHeading = document.getElementById('scPreviewHeading');
+  const scPreviewSub = document.getElementById('scPreviewSub');
+  const scStatusBadge = document.getElementById('scStatusBadge');
+  const scCountBadge = document.getElementById('scCountBadge');
+  const scSaveBtn = document.getElementById('scSaveBtn');
+
+  let showcaseDraft = {
+    enabled: true,
+    heading: 'Campus Hiring & Partner Network',
+    subheading: 'Leading recruiters and technology partners hiring across SIMS campus drives',
+    speedSec: 28,
+    items: [],
+  };
+
+  function syncShowcasePreview() {
+    if (!scPreviewMarquee) return;
+    const enabled = Boolean(scEnabledInput?.checked);
+    const heading = scHeadingInput?.value.trim() || 'Campus Hiring & Partner Network';
+    const sub = scSubheadingInput?.value.trim() || '';
+    const speedSec = Number(scSpeedSelect?.value) || 28;
+    showcaseDraft.enabled = enabled;
+    showcaseDraft.heading = heading;
+    showcaseDraft.subheading = sub;
+    showcaseDraft.speedSec = speedSec;
+
+    if (scPreviewHeading) scPreviewHeading.textContent = heading;
+    if (scPreviewSub) {
+      scPreviewSub.textContent = sub;
+      scPreviewSub.classList.toggle('hidden', !sub);
+    }
+    if (scStatusBadge) {
+      scStatusBadge.textContent = enabled ? 'Visible to Students' : 'Hidden from Students';
+      scStatusBadge.className = `badge ${enabled ? 'badge-active' : 'badge-inactive'}`;
+    }
+    if (scCountBadge) {
+      scCountBadge.textContent = `${showcaseDraft.items.length} partner${showcaseDraft.items.length === 1 ? '' : 's'}`;
+    }
+    renderShowcaseMarquee(scPreviewMarquee, showcaseDraft.items, speedSec);
+  }
+
+  function renderShowcaseEditorTags() {
+    if (!scPartnerList) return;
+    clearEl(scPartnerList);
+    if (showcaseDraft.items.length === 0) {
+      scPartnerList.appendChild(dom('span', { className: 'card-subtitle', text: 'No partner badges added yet.' }));
+      syncShowcasePreview();
+      return;
+    }
+    showcaseDraft.items.forEach((item, idx) => {
+      scPartnerList.appendChild(
+        dom('div', { className: 'sc-tag-chip' },
+          dom('span', { className: `sc-dot sc-${item.accent || 'teal'}`, aria: { hidden: 'true' } }),
+          dom('strong', { text: item.name }),
+          item.category ? dom('span', { className: 'sc-chip-cat', text: `· ${item.category}` }) : null,
+          dom('button', {
+            type: 'button',
+            className: 'sc-tag-del',
+            aria: { label: `Remove ${item.name}` },
+            on: {
+              click: () => {
+                showcaseDraft.items.splice(idx, 1);
+                renderShowcaseEditorTags();
+              },
+            },
+          }, createIcon('x', 'icon-sm'))
+        )
+      );
+    });
+    syncShowcasePreview();
+  }
+
+  async function loadAdminShowcase() {
+    try {
+      const res = await apiRequest('/api/admin/showcase');
+      const d = res.data || {};
+      showcaseDraft = {
+        enabled: d.enabled !== false,
+        heading: d.heading || 'Campus Hiring & Partner Network',
+        subheading: d.subheading || '',
+        speedSec: Number(d.speedSec) || 28,
+        items: Array.isArray(d.items) ? d.items.map((it) => ({ ...it })) : [],
+      };
+      if (scEnabledInput) scEnabledInput.checked = showcaseDraft.enabled;
+      if (scHeadingInput) scHeadingInput.value = showcaseDraft.heading;
+      if (scSubheadingInput) scSubheadingInput.value = showcaseDraft.subheading;
+      if (scSpeedSelect) {
+        const matchOpt = Array.from(scSpeedSelect.options).find((o) => Number(o.value) === showcaseDraft.speedSec);
+        scSpeedSelect.value = matchOpt ? matchOpt.value : '28';
+      }
+      renderShowcaseEditorTags();
+    } catch (err) {
+      showToast(err.message || 'Failed to load partner showcase.', 'error');
+    }
+  }
+
+  [scEnabledInput, scHeadingInput, scSubheadingInput, scSpeedSelect].forEach((el) => {
+    if (el) el.addEventListener('input', syncShowcasePreview);
+    if (el && el.tagName === 'SELECT') el.addEventListener('change', syncShowcasePreview);
+    if (el && el.type === 'checkbox') el.addEventListener('change', syncShowcasePreview);
+  });
+
+  if (scAddPartnerForm) {
+    scAddPartnerForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (scAddError) scAddError.textContent = '';
+      const name = scNewName.value.trim();
+      const category = scNewCategory.value.trim();
+      const accent = scNewAccent.value || 'teal';
+      if (!name || name.length > 40) {
+        if (scAddError) scAddError.textContent = 'Enter a partner name (1–40 characters).';
+        return;
+      }
+      if (showcaseDraft.items.length >= 48) {
+        if (scAddError) scAddError.textContent = 'Maximum 48 showcase partners reached.';
+        return;
+      }
+      showcaseDraft.items.unshift({ name, category, accent });
+      scNewName.value = '';
+      scNewCategory.value = '';
+      renderShowcaseEditorTags();
+      scNewName.focus();
+    });
+  }
+
+  if (scSaveBtn) {
+    scSaveBtn.addEventListener('click', async () => {
+      const settingsForm = document.getElementById('scSettingsForm');
+      clearFieldErrors(settingsForm);
+      const heading = scHeadingInput.value.trim();
+      if (heading.length < 2 || heading.length > 100) {
+        showFieldErrors(settingsForm, { heading: 'Heading must be 2–100 characters' });
+        triggerShake(settingsForm);
+        return;
+      }
+      setButtonLoading(scSaveBtn, true, 'Saving...', 'Save Showcase');
+      try {
+        const res = await apiRequest('/api/admin/showcase', {
+          method: 'PUT',
+          body: {
+            enabled: Boolean(scEnabledInput.checked),
+            heading,
+            subheading: scSubheadingInput.value.trim(),
+            speedSec: Number(scSpeedSelect.value) || 28,
+            items: showcaseDraft.items,
+          },
+        });
+        showcaseDraft.items = Array.isArray(res.data?.items) ? res.data.items.map((it) => ({ ...it })) : showcaseDraft.items;
+        syncShowcasePreview();
+        showToast('Partner Showcase saved and synced for students.', 'success');
+      } catch (err) {
+        if (err.errors) showFieldErrors(settingsForm, err.errors);
+        showToast(err.message || 'Failed to save partner showcase.', 'error');
+      } finally {
+        setButtonLoading(scSaveBtn, false, 'Saving...', 'Save Showcase');
+      }
+    });
+  }
+
+  // Campus Showcase Photo Manager (Admin-only uploads & metadata for student profile covers)
+  const csCountPill = document.getElementById('csCountPill');
+  const csRefreshBtn = document.getElementById('csRefreshBtn');
+  const csDropzone = document.getElementById('csDropzone');
+  const csFileInput = document.getElementById('csFileInput');
+  const csUploadError = document.getElementById('csUploadError');
+  const csQueueGrid = document.getElementById('csQueueGrid');
+  const csUploadProgressWrap = document.getElementById('csUploadProgressWrap');
+  const csUploadBarFill = document.getElementById('csUploadBarFill');
+  const csUploadStatusText = document.getElementById('csUploadStatusText');
+  const csUploadActions = document.getElementById('csUploadActions');
+  const csUploadBtn = document.getElementById('csUploadBtn');
+  const csClearQueueBtn = document.getElementById('csClearQueueBtn');
+  const csGallerySkeleton = document.getElementById('csGallerySkeleton');
+  const csGalleryGrid = document.getElementById('csGalleryGrid');
+
+  const CS_ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+  const CS_MAX_BYTES = 5 * 1024 * 1024;
+  const CS_MAX_TOTAL = 12;
+
+  let csGalleryItems = [];
+  let csPendingFiles = []; // { file, title, previewUrl }
+
+  function updateCampusCounter() {
+    if (csCountPill) {
+      csCountPill.textContent = `${csGalleryItems.length} / ${CS_MAX_TOTAL} images`;
+    }
+  }
+
+  function clearCampusQueue() {
+    csPendingFiles.forEach((entry) => {
+      if (entry.previewUrl && entry.previewUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(entry.previewUrl);
+      }
+    });
+    csPendingFiles = [];
+    if (csFileInput) csFileInput.value = '';
+    if (csUploadError) csUploadError.textContent = '';
+    renderCampusQueue();
+  }
+
+  function renderCampusQueue() {
+    if (!csQueueGrid) return;
+    clearEl(csQueueGrid);
+    const hasItems = csPendingFiles.length > 0;
+    csQueueGrid.classList.toggle('hidden', !hasItems);
+    if (csUploadActions) csUploadActions.classList.toggle('hidden', !hasItems);
+    if (!hasItems) return;
+
+    csPendingFiles.forEach((entry, idx) => {
+      const titleInput = dom('input', {
+        type: 'text',
+        value: entry.title,
+        attrs: { maxlength: '80', 'aria-label': `Title for ${entry.file.name}`, placeholder: 'Campus photo title' },
+        on: { input: (e) => { entry.title = e.target.value; } },
+      });
+      const img = dom('img', {
+        className: 'cs-thumb-img',
+        attrs: { src: entry.previewUrl, alt: entry.title || entry.file.name },
+      });
+      const card = dom('div', { className: 'cs-photo-card' },
+        dom('div', { className: 'cs-thumb-wrap' },
+          img,
+          dom('button', {
+            type: 'button',
+            className: 'icon-btn cs-thumb-remove',
+            aria: { label: `Remove ${entry.file.name} from queue` },
+            on: {
+              click: () => {
+                if (entry.previewUrl.startsWith('blob:')) URL.revokeObjectURL(entry.previewUrl);
+                csPendingFiles.splice(idx, 1);
+                renderCampusQueue();
+              },
+            },
+          }, createIcon('x', 'icon-sm'))
+        ),
+        dom('div', { className: 'cs-card-body' },
+          titleInput,
+          dom('span', { className: 'eyebrow mono', text: `${Math.round(entry.file.size / 1024)} KB` })
+        )
+      );
+      csQueueGrid.appendChild(card);
+    });
+  }
+
+  function queueCampusFiles(fileList) {
+    if (csUploadError) csUploadError.textContent = '';
+    const incoming = Array.from(fileList || []);
+    if (incoming.length === 0) return;
+
+    const remainingSlots = CS_MAX_TOTAL - csGalleryItems.length - csPendingFiles.length;
+    if (remainingSlots <= 0) {
+      csUploadError.textContent = `Maximum ${CS_MAX_TOTAL} images reached. Delete an existing photo before adding more.`;
+      return;
+    }
+
+    const rejected = [];
+    for (const file of incoming) {
+      if (csPendingFiles.length >= 10 || csGalleryItems.length + csPendingFiles.length >= CS_MAX_TOTAL) {
+        rejected.push(`${file.name} (exceeds 12 image total / 10 per upload)`);
+        continue;
+      }
+      if (!CS_ALLOWED_TYPES.has(file.type)) {
+        rejected.push(`${file.name} (only JPEG, PNG, WebP allowed)`);
+        continue;
+      }
+      if (file.size > CS_MAX_BYTES) {
+        rejected.push(`${file.name} (exceeds 5 MB max size)`);
+        continue;
+      }
+      const cleanName = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+      const title = cleanName.length >= 2 ? cleanName.slice(0, 80) : 'Campus photo';
+      csPendingFiles.push({ file, title, previewUrl: URL.createObjectURL(file) });
+    }
+    if (rejected.length > 0 && csUploadError) {
+      csUploadError.textContent = `Skipped: ${rejected.join(', ')}`;
+    }
+    renderCampusQueue();
+  }
+
+  async function renderCampusGallery() {
+    if (!csGalleryGrid) return;
+    clearEl(csGalleryGrid);
+    updateCampusCounter();
+
+    if (csGalleryItems.length === 0) {
+      csGalleryGrid.appendChild(
+        buildEmptyState({
+          icon: 'image',
+          title: 'No campus showcase photos yet',
+          message: 'Upload landscape photos above so students can choose them as profile covers.',
+        })
+      );
+      return;
+    }
+
+    for (let idx = 0; idx < csGalleryItems.length; idx += 1) {
+      const item = csGalleryItems[idx];
+      const imgEl = dom('img', {
+        className: 'cs-thumb-img hidden',
+        attrs: { alt: item.title || 'Campus photo' },
+      });
+      const fallback = dom('span', { className: 'card-subtitle', text: 'Loading...' });
+      const thumbWrap = dom('div', { className: 'cs-thumb-wrap' },
+        fallback,
+        imgEl,
+        dom('span', {
+          className: `badge cs-status-badge ${item.isActive ? 'badge-active' : 'badge-inactive'}`,
+          text: item.isActive ? 'Active' : 'Hidden',
+        })
+      );
+
+      fetchCachedPhoto(`/api/showcase/${item.id}/image`)
+        .then((blobUrl) => {
+          if (!blobUrl) { fallback.textContent = 'Unavailable'; return; }
+          imgEl.src = blobUrl;
+          imgEl.classList.remove('hidden');
+          fallback.classList.add('hidden');
+        })
+        .catch(() => { fallback.textContent = 'Error'; });
+
+      const titleInput = dom('input', {
+        type: 'text',
+        value: item.title || 'Campus photo',
+        attrs: { maxlength: '80', 'aria-label': `Edit title for ${item.title}` },
+      });
+      const saveTitleBtn = dom('button', {
+        type: 'button',
+        className: 'btn btn-secondary btn-sm',
+        text: 'Save',
+        on: {
+          click: async () => {
+            const nextTitle = titleInput.value.trim();
+            if (nextTitle.length < 2 || nextTitle.length > 80) {
+              showToast('Title must be 2 to 80 characters.', 'error');
+              return;
+            }
+            setButtonLoading(saveTitleBtn, true, '...', 'Save');
+            try {
+              await apiRequest(`/api/showcase/${item.id}`, {
+                method: 'PATCH',
+                body: { title: nextTitle },
+              });
+              item.title = nextTitle;
+              showToast('Photo title saved.', 'success');
+            } catch (err) {
+              showToast(err.message || 'Could not update title.', 'error');
+            } finally {
+              setButtonLoading(saveTitleBtn, false, '...', 'Save');
+            }
+          },
+        },
+      });
+
+      const toggleActiveBtn = dom('button', {
+        type: 'button',
+        className: 'btn btn-secondary btn-sm',
+        text: item.isActive ? 'Hide' : 'Activate',
+        on: {
+          click: async () => {
+            setButtonLoading(toggleActiveBtn, true, '...', item.isActive ? 'Hide' : 'Activate');
+            try {
+              await apiRequest(`/api/showcase/${item.id}`, {
+                method: 'PATCH',
+                body: { isActive: !item.isActive },
+              });
+              showToast(`Photo ${item.isActive ? 'hidden from' : 'visible to'} students.`, 'success');
+              await loadCampusShowcase();
+            } catch (err) {
+              showToast(err.message || 'Failed to update status.', 'error');
+              setButtonLoading(toggleActiveBtn, false, '...', item.isActive ? 'Hide' : 'Activate');
+            }
+          },
+        },
+      });
+
+      const swapSort = async (neighborIdx) => {
+        const other = csGalleryItems[neighborIdx];
+        if (!other) return;
+        const orderA = Number(item.sortOrder) || idx;
+        const orderB = Number(other.sortOrder) || neighborIdx;
+        const nextOrderA = orderA === orderB ? neighborIdx : orderB;
+        const nextOrderB = orderA === orderB ? idx : orderA;
+        try {
+          await Promise.all([
+            apiRequest(`/api/showcase/${item.id}`, { method: 'PATCH', body: { sortOrder: nextOrderA } }),
+            apiRequest(`/api/showcase/${other.id}`, { method: 'PATCH', body: { sortOrder: nextOrderB } }),
+          ]);
+          await loadCampusShowcase();
+        } catch (err) {
+          showToast(err.message || 'Could not reorder photos.', 'error');
+        }
+      };
+
+      const movePrevBtn = dom('button', {
+        type: 'button',
+        className: 'icon-btn',
+        attrs: { disabled: idx === 0 ? 'true' : undefined },
+        aria: { label: 'Move photo earlier' },
+        on: { click: () => swapSort(idx - 1) },
+      }, createIcon('arrow-up', 'icon-sm'));
+
+      const moveNextBtn = dom('button', {
+        type: 'button',
+        className: 'icon-btn',
+        attrs: { disabled: idx === csGalleryItems.length - 1 ? 'true' : undefined },
+        aria: { label: 'Move photo later' },
+        on: { click: () => swapSort(idx + 1) },
+      }, createIcon('arrow-down', 'icon-sm'));
+
+      const delBtn = dom('button', {
+        type: 'button',
+        className: 'icon-btn cs-del-btn',
+        aria: { label: `Delete ${item.title}` },
+        on: {
+          click: () => {
+            const usedCount = Number(item.usedBy) || 0;
+            openConfirmModal({
+              type: 'delete-campus-img',
+              id: item.id,
+              title: 'Delete Campus Photo',
+              message:
+                usedCount > 0
+                  ? `Delete "${item.title}"? It is currently used by ${usedCount} student${usedCount === 1 ? '' : 's'} — their cover will reset to the default illustration.`
+                  : `Delete "${item.title}"? Currently used by 0 students.`,
+              confirmText: 'Delete Photo',
+              danger: true,
+            });
+          },
+        },
+      }, createIcon('trash', 'icon-sm'));
+
+      const usedCount = Number(item.usedBy) || 0;
+      const card = dom('article', { className: 'cs-photo-card' },
+        thumbWrap,
+        dom('div', { className: 'cs-card-body' },
+          dom('div', { className: 'cs-title-row' }, titleInput, saveTitleBtn),
+          dom('div', { className: 'cs-card-meta' },
+            dom('span', { className: 'pill-chip mono', text: `Used by ${usedCount} student${usedCount === 1 ? '' : 's'}` }),
+            dom('span', { className: 'eyebrow mono', text: `${Math.round(item.size / 1024)} KB` })
+          ),
+          dom('div', { className: 'cs-card-actions' },
+            toggleActiveBtn,
+            dom('div', { className: 'action-group' }, movePrevBtn, moveNextBtn, delBtn)
+          )
+        )
+      );
+      csGalleryGrid.appendChild(card);
+    }
+  }
+
+  async function loadCampusShowcase() {
+    if (csGallerySkeleton) csGallerySkeleton.classList.remove('hidden');
+    if (csGalleryGrid) csGalleryGrid.classList.add('hidden');
+    try {
+      const res = await apiRequest('/api/showcase?all=true');
+      csGalleryItems = res.data?.items || [];
+      await renderCampusGallery();
+    } catch (err) {
+      showToast(err.message || 'Failed to load campus showcase.', 'error');
+    } finally {
+      if (csGallerySkeleton) csGallerySkeleton.classList.add('hidden');
+      if (csGalleryGrid) csGalleryGrid.classList.remove('hidden');
+    }
+  }
+
+  if (csDropzone && csFileInput) {
+    csDropzone.addEventListener('click', () => csFileInput.click());
+    csDropzone.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        csFileInput.click();
+      }
+    });
+    csDropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      csDropzone.classList.add('dragover');
+    });
+    csDropzone.addEventListener('dragleave', () => csDropzone.classList.remove('dragover'));
+    csDropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      csDropzone.classList.remove('dragover');
+      queueCampusFiles(e.dataTransfer?.files);
+    });
+    csFileInput.addEventListener('change', () => {
+      queueCampusFiles(csFileInput.files);
+      csFileInput.value = '';
+    });
+  }
+
+  if (csClearQueueBtn) csClearQueueBtn.addEventListener('click', clearCampusQueue);
+  if (csRefreshBtn) {
+    bindRefreshButton(csRefreshBtn, async () => {
+      clearPhotoCache();
+      await loadCampusShowcase();
+      showToast('Campus gallery refreshed.', 'success');
+    });
+  }
+
+  if (csUploadBtn) {
+    csUploadBtn.addEventListener('click', async () => {
+      if (csPendingFiles.length === 0) return;
+      if (csUploadError) csUploadError.textContent = '';
+
+      const invalidTitle = csPendingFiles.find((p) => !p.title || p.title.trim().length < 2 || p.title.trim().length > 80);
+      if (invalidTitle) {
+        if (csUploadError) csUploadError.textContent = 'Every photo title must be between 2 and 80 characters.';
+        return;
+      }
+
+      const formData = new FormData();
+      const titles = [];
+      csPendingFiles.forEach((entry) => {
+        formData.append('images', entry.file);
+        titles.push(entry.title.trim());
+      });
+      formData.append('titles', JSON.stringify(titles));
+
+      if (csUploadProgressWrap) csUploadProgressWrap.classList.remove('hidden');
+      if (csUploadBarFill) csUploadBarFill.style.transform = 'scaleX(0.35)';
+      if (csUploadStatusText) csUploadStatusText.textContent = `Uploading ${csPendingFiles.length} image(s)...`;
+      setButtonLoading(csUploadBtn, true, 'Uploading...', 'Upload Photos');
+
+      try {
+        const res = await apiRequest('/api/showcase', { method: 'POST', body: formData });
+        if (csUploadBarFill) csUploadBarFill.style.transform = 'scaleX(1)';
+        if (csUploadStatusText) csUploadStatusText.textContent = 'Upload complete';
+        clearCampusQueue();
+        clearPhotoCache();
+        showToast(res.message || 'Campus photos uploaded.', 'success');
+        await loadCampusShowcase();
+      } catch (err) {
+        if (csUploadError) csUploadError.textContent = err.message || 'Upload failed.';
+        showToast(err.message || 'Campus photo upload failed.', 'error');
+      } finally {
+        setButtonLoading(csUploadBtn, false, 'Uploading...', 'Upload Photos');
+        setTimeout(() => {
+          if (csUploadProgressWrap) csUploadProgressWrap.classList.add('hidden');
+          if (csUploadBarFill) csUploadBarFill.style.transform = 'scaleX(0)';
+        }, 550);
+      }
+    });
+  }
+
+  /* ========================================================================
+   * ADMIN CAMPUS SUITE: RESULTS, SERVICES, FEES, CALENDAR, EVENTS & MENTORS
+   * ====================================================================== */
+
+  const formatINR = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
+  const toYmd = (raw) => {
+    const d = new Date(raw);
+    if (Number.isNaN(d.getTime())) return '';
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+  };
+
+  async function ensureStudentOptions(selectEls, includeAllOptionIds = []) {
+    try {
+      const res = await apiRequest('/api/students?limit=100&sort=name_asc');
+      const students = res.data?.items || [];
+      selectEls.forEach((sel) => {
+        if (!sel) return;
+        const prev = sel.value;
+        const isFilter = includeAllOptionIds.includes(sel.id);
+        clearEl(sel);
+        sel.appendChild(dom('option', { value: '', text: isFilter ? 'All Students' : 'Select student...' }));
+        students.forEach((s) => {
+          sel.appendChild(dom('option', { value: s.id, text: `${s.name} (${s.registrationNo})` }));
+        });
+        if (prev && students.some((s) => s.id === prev)) sel.value = prev;
+      });
+    } catch (_) {}
+  }
+
+  // --- 1. Results ---
+  const admResultForm = document.getElementById('admResultForm');
+  const admResSaveBtn = document.getElementById('admResSaveBtn');
+  const admResCancelEditBtn = document.getElementById('admResCancelEditBtn');
+  const admResStudent = document.getElementById('admResStudent');
+  const admResFilterStu = document.getElementById('admResFilterStu');
+  const admResFilterSem = document.getElementById('admResFilterSem');
+  const admResultsBody = document.getElementById('admResultsBody');
+  let editingResultId = null;
+
+  function resetAdminResultForm() {
+    editingResultId = null;
+    if (!admResultForm) return;
+    admResultForm.reset();
+    if (admResStudent) admResStudent.disabled = false;
+    clearFieldErrors(admResultForm);
+    document.getElementById('admResFormTitle').textContent = 'Publish Result';
+    admResSaveBtn.querySelector('.btn-label').textContent = 'Publish Result';
+    admResCancelEditBtn?.classList.add('hidden');
+  }
+  admResCancelEditBtn?.addEventListener('click', resetAdminResultForm);
+
+  function renderAdminResults(items) {
+    if (!admResultsBody) return;
+    const sub = document.getElementById('admResSub');
+    if (sub) sub.textContent = `${items.length} record${items.length === 1 ? '' : 's'}`;
+    clearEl(admResultsBody);
+    if (items.length === 0) {
+      admResultsBody.appendChild(
+        dom('tr', {}, dom('td', { colSpan: 6, className: 'empty-cell' }, buildEmptyState({
+          icon: 'award',
+          title: 'No results match this filter',
+          message: 'Use the form on the left to publish grades for any enrolled student.',
+        })))
+      );
+      return;
+    }
+
+    items.forEach((r) => {
+      admResultsBody.appendChild(
+        dom('tr', {},
+          dom('td', { attrs: { 'data-label': 'Student' } },
+            dom('strong', { text: r.studentName }),
+            dom('div', { className: 'card-subtitle mono', text: r.registrationNo })
+          ),
+          dom('td', { attrs: { 'data-label': 'Course' } },
+            dom('span', { className: 'mono', text: r.courseCode }),
+            dom('div', { className: 'card-subtitle', text: r.subject })
+          ),
+          dom('td', { className: 'mono', attrs: { 'data-label': 'Sem' }, text: `Sem ${r.semester}` }),
+          dom('td', { className: 'tabular', attrs: { 'data-label': 'Marks' }, text: `${r.marks}/${r.maxMarks}` }),
+          dom('td', { attrs: { 'data-label': 'Grade' } },
+            dom('span', { className: `badge ${r.status === 'pass' ? 'badge-active' : 'badge-inactive'}`, text: `${r.grade} · ${r.status}` })
+          ),
+          dom('td', { attrs: { 'data-label': 'Actions' } },
+            dom('div', { className: 'action-group' },
+              dom('button', {
+                type: 'button',
+                className: 'btn btn-secondary btn-sm',
+                text: 'Edit',
+                on: {
+                  click: () => {
+                    editingResultId = r.id;
+                    if (admResStudent) { admResStudent.value = String(r.studentId || ''); admResStudent.disabled = true; }
+                    admResultForm.semester.value = String(r.semester);
+                    admResultForm.examSession.value = r.examSession || '';
+                    admResultForm.courseCode.value = r.courseCode || '';
+                    admResultForm.credits.value = String(r.credits || 4);
+                    admResultForm.subject.value = r.subject || '';
+                    admResultForm.marks.value = String(r.marks);
+                    admResultForm.maxMarks.value = String(r.maxMarks || 100);
+                    admResultForm.grade.value = r.grade || '';
+                    document.getElementById('admResFormTitle').textContent = `Edit ${r.courseCode}`;
+                    admResSaveBtn.querySelector('.btn-label').textContent = 'Save Changes';
+                    admResCancelEditBtn?.classList.remove('hidden');
+                  },
+                },
+              }),
+              dom('button', {
+                type: 'button',
+                className: 'btn btn-danger btn-sm',
+                text: 'Delete',
+                on: {
+                  click: () => openConfirmModal({
+                    type: 'delete-result',
+                    id: r.id,
+                    title: 'Delete Result Record',
+                    message: `Delete result "${r.courseCode} – ${r.subject}" for ${r.studentName}?`,
+                    confirmText: 'Delete',
+                    danger: true,
+                  }),
+                },
+              })
+            )
+          )
+        )
+      );
+    });
+  }
+
+  async function loadAdminResults() {
+    await ensureStudentOptions([admResStudent, admResFilterStu], ['admResFilterStu']);
+    try {
+      const p = new URLSearchParams();
+      if (admResFilterStu?.value) p.set('studentId', admResFilterStu.value);
+      if (admResFilterSem?.value) p.set('semester', admResFilterSem.value);
+      const res = await apiRequest(`/api/campus/results${p.toString() ? `?${p.toString()}` : ''}`);
+      renderAdminResults(res.data?.items || []);
+    } catch (err) {
+      showToast(err.message || 'Failed to load results.', 'error');
+    }
+  }
+
+  admResultForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    clearFieldErrors(admResultForm);
+    const payload = {
+      semester: Number(admResultForm.semester.value),
+      examSession: admResultForm.examSession.value.trim() || 'Regular 2026',
+      courseCode: admResultForm.courseCode.value.trim().toUpperCase(),
+      subject: admResultForm.subject.value.trim(),
+      credits: Number(admResultForm.credits.value) || 4,
+      marks: Number(admResultForm.marks.value),
+      maxMarks: Number(admResultForm.maxMarks.value) || 100,
+    };
+    if (!editingResultId) payload.studentId = admResStudent?.value || '';
+    if (admResultForm.grade.value) payload.grade = admResultForm.grade.value;
+
+    const errors = {};
+    if (!editingResultId && !payload.studentId) errors.studentId = 'Select a student';
+    if (payload.courseCode.length < 2) errors.courseCode = 'Enter course code';
+    if (payload.subject.length < 2) errors.subject = 'Enter subject title';
+    if (!Number.isFinite(payload.marks) || payload.marks < 0 || payload.marks > payload.maxMarks) errors.marks = 'Marks must be between 0 and max marks';
+    if (Object.keys(errors).length > 0) {
+      showFieldErrors(admResultForm, errors);
+      triggerShake(admResultForm);
+      return;
+    }
+
+    const label = editingResultId ? 'Save Changes' : 'Publish Result';
+    setButtonLoading(admResSaveBtn, true, 'Saving...', label);
+    try {
+      await apiRequest(editingResultId ? `/api/campus/results/${editingResultId}` : '/api/campus/results', {
+        method: editingResultId ? 'PUT' : 'POST',
+        body: payload,
+      });
+      showToast(editingResultId ? 'Result updated.' : 'Result published.', 'success');
+      resetAdminResultForm();
+      dirtySections.add('overview');
+      await Promise.all([loadAdminResults(), loadStats()]);
+    } catch (err) {
+      if (err.errors) showFieldErrors(admResultForm, err.errors);
+      showToast(err.message || 'Could not save result.', 'error');
+    } finally {
+      setButtonLoading(admResSaveBtn, false, 'Saving...', editingResultId ? 'Save Changes' : 'Publish Result');
+    }
+  });
+  admResFilterStu?.addEventListener('change', loadAdminResults);
+  admResFilterSem?.addEventListener('change', loadAdminResults);
+  bindRefreshButton(document.getElementById('admResRefreshBtn'), async () => {
+    await loadAdminResults();
+    showToast('Results refreshed.', 'success');
+  });
+
+  // Bulk Results CSV Import
+  const admResultCsvForm = document.getElementById('admResultCsvForm');
+  const admResCsvFile = document.getElementById('admResCsvFile');
+  const admResCsvImportBtn = document.getElementById('admResCsvImportBtn');
+  const admResCsvSummary = document.getElementById('admResCsvSummary');
+
+  document.getElementById('admResFocusCsvBtn')?.addEventListener('click', () => {
+    admResultCsvForm?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    admResCsvFile?.focus();
+  });
+
+  function downloadSampleResultsCsv() {
+    const sampleRegs = [...(admResStudent?.options || [])]
+      .filter((o) => o.value)
+      .slice(0, 2)
+      .map((o) => {
+        const m = o.text.match(/\(([^)]+)\)\s*$/);
+        return m ? m[1] : 'CS2026-001';
+      });
+    const r1 = sampleRegs[0] || 'CS2026-001';
+    const r2 = sampleRegs[1] || r1;
+    const lines = [
+      'registrationNo,semester,examSession,courseCode,subject,credits,marks,maxMarks,grade',
+      `${r1},3,Fall 2026,CS301,Operating Systems,4,92,100,`,
+      `${r2},3,Fall 2026,CS302,Database Systems,4,86,100,`,
+    ];
+    const blob = new Blob([`${lines.join('\n')}\n`], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'sims-results-sample.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('Sample CSV downloaded.', 'success');
+  }
+
+  document.getElementById('admResSampleCsvBtn')?.addEventListener('click', downloadSampleResultsCsv);
+  document.getElementById('admResCsvTemplateBtn')?.addEventListener('click', downloadSampleResultsCsv);
+
+  function renderCsvImportReport(isOk, titleText, detailRows = []) {
+    if (!admResCsvSummary) return;
+    clearEl(admResCsvSummary);
+    admResCsvSummary.classList.remove('hidden', 'is-ok', 'is-err');
+    admResCsvSummary.classList.add(isOk ? 'is-ok' : 'is-err');
+    admResCsvSummary.appendChild(dom('strong', { text: titleText }));
+    if (detailRows.length > 0) {
+      const list = dom('ul', { className: 'csv-error-list' });
+      detailRows.slice(0, 5).forEach((item) => {
+        const line = typeof item === 'string'
+          ? item
+          : `Row ${item.row} (${item.identifier}): ${item.message}`;
+        list.appendChild(dom('li', { text: line }));
+      });
+      if (detailRows.length > 5) {
+        list.appendChild(dom('li', { text: `...and ${detailRows.length - 5} more skipped rows.` }));
+      }
+      admResCsvSummary.appendChild(list);
+    }
+  }
+
+  admResultCsvForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    clearFieldErrors(admResultCsvForm);
+    const file = admResCsvFile?.files?.[0];
+    if (!file) {
+      showFieldErrors(admResultCsvForm, { file: 'Select a .csv file first' });
+      triggerShake(admResultCsvForm);
+      return;
+    }
+    if (!/\.csv$/i.test(file.name) && file.type && !file.type.includes('csv')) {
+      showFieldErrors(admResultCsvForm, { file: 'Only .csv files are supported' });
+      triggerShake(admResultCsvForm);
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      showFieldErrors(admResultCsvForm, { file: 'CSV file must be 2 MB or smaller' });
+      triggerShake(admResultCsvForm);
+      return;
+    }
+
+    const fd = new FormData();
+    fd.append('file', file);
+    if (admResultForm?.examSession?.value?.trim()) {
+      fd.append('examSession', admResultForm.examSession.value.trim());
+    }
+
+    setButtonLoading(admResCsvImportBtn, true, 'Importing...', 'Upload & Import CSV');
+    try {
+      const res = await apiRequest('/api/campus/results/import', {
+        method: 'POST',
+        body: fd,
+      });
+      const d = res.data || {};
+      const summary = `${d.importedCount || 0} imported (${d.createdCount || 0} added, ${d.updatedCount || 0} updated)${d.skippedCount ? `, ${d.skippedCount} skipped` : ''}`;
+      renderCsvImportReport(true, summary, d.errors || []);
+      showToast(res.message || 'Results CSV imported.', 'success');
+      if (admResCsvFile) admResCsvFile.value = '';
+      dirtySections.add('overview');
+      await Promise.all([loadAdminResults(), loadStats()]);
+    } catch (err) {
+      renderCsvImportReport(false, err.message || 'CSV import failed.', Array.isArray(err.errors) ? err.errors : []);
+      showToast(err.message || 'Could not import CSV results.', 'error');
+    } finally {
+      setButtonLoading(admResCsvImportBtn, false, 'Importing...', 'Upload & Import CSV');
+    }
+  });
+
+  // --- 2. Services Desk ---
+  const admSvcStatusFilter = document.getElementById('admSvcStatusFilter');
+  const admServicesList = document.getElementById('admServicesList');
+  const sidebarSvcPendingBadge = document.getElementById('sidebarSvcPendingBadge');
+
+  function syncServiceBadge(items) {
+    if (!sidebarSvcPendingBadge) return;
+    const pending = (items || []).filter((it) => it.status === 'pending').length;
+    sidebarSvcPendingBadge.textContent = String(pending);
+    sidebarSvcPendingBadge.classList.toggle('hidden', pending <= 0);
+  }
+
+  function renderAdminServices(items) {
+    if (!admServicesList) return;
+    clearEl(admServicesList);
+    if (items.length === 0) {
+      admServicesList.appendChild(buildEmptyState({
+        icon: 'clipboard',
+        title: 'No service requests',
+        message: 'Student applications for certificates, transcripts, and campus passes appear here.',
+      }));
+      return;
+    }
+
+    items.forEach((reqItem) => {
+      const sel = dom('select', { attrs: { 'aria-label': `Status for ${reqItem.subject}` } },
+        dom('option', { value: 'pending', text: 'Pending' }),
+        dom('option', { value: 'in_review', text: 'In Review' }),
+        dom('option', { value: 'approved', text: 'Approved' }),
+        dom('option', { value: 'ready', text: 'Ready for Pickup' }),
+        dom('option', { value: 'rejected', text: 'Rejected' })
+      );
+      sel.value = reqItem.status;
+
+      const noteInput = dom('input', {
+        type: 'text',
+        value: reqItem.adminNote || '',
+        attrs: { placeholder: 'Admin remark / pickup instructions...', maxlength: '400' },
+      });
+
+      const saveBtn = dom('button', {
+        type: 'button',
+        className: 'btn btn-primary btn-sm',
+        text: 'Update',
+        on: {
+          click: async () => {
+            setButtonLoading(saveBtn, true, '...', 'Update');
+            try {
+              await apiRequest(`/api/campus/services/${reqItem.id}`, {
+                method: 'PATCH',
+                body: { status: sel.value, adminNote: noteInput.value.trim() },
+              });
+              showToast('Service request updated.', 'success');
+              dirtySections.add('overview');
+              await Promise.all([loadAdminServices(), loadStats()]);
+            } catch (err) {
+              showToast(err.message || 'Update failed.', 'error');
+              setButtonLoading(saveBtn, false, '...', 'Update');
+            }
+          },
+        },
+      });
+
+      admServicesList.appendChild(
+        dom('article', { className: 'card admin-stack' },
+          dom('div', { className: 'campus-item-head' },
+            dom('div', {},
+              dom('span', { className: 'eyebrow', text: `${reqItem.studentName} (${reqItem.registrationNo}) · ${reqItem.category}` }),
+              dom('h3', { className: 'campus-item-title', text: reqItem.subject })
+            ),
+            dom('div', { className: 'action-group' },
+              reqItem.priority === 'urgent' ? dom('span', { className: 'badge badge-warn', text: 'Urgent' }) : null,
+              dom('span', { className: 'eyebrow mono', text: formatDate(reqItem.createdAt) })
+            )
+          ),
+          dom('p', { className: 'card-subtitle', text: reqItem.details }),
+          dom('div', { className: 'action-group' },
+            sel,
+            noteInput,
+            saveBtn,
+            dom('button', {
+              type: 'button',
+              className: 'btn btn-danger btn-sm',
+              text: 'Delete',
+              on: {
+                click: () => openConfirmModal({
+                  type: 'delete-service',
+                  id: reqItem.id,
+                  title: 'Delete Service Request',
+                  message: `Delete service request "${reqItem.subject}" from ${reqItem.studentName}?`,
+                  confirmText: 'Delete',
+                  danger: true,
+                }),
+              },
+            })
+          )
+        )
+      );
+    });
+  }
+
+  async function loadAdminServices() {
+    try {
+      const q = admSvcStatusFilter?.value ? `?status=${encodeURIComponent(admSvcStatusFilter.value)}` : '';
+      const res = await apiRequest(`/api/campus/services${q}`);
+      const items = res.data?.items || [];
+      if (!admSvcStatusFilter?.value) syncServiceBadge(items);
+      renderAdminServices(items);
+    } catch (err) {
+      showToast(err.message || 'Failed to load service requests.', 'error');
+    }
+  }
+  admSvcStatusFilter?.addEventListener('change', loadAdminServices);
+  bindRefreshButton(document.getElementById('admSvcRefreshBtn'), async () => {
+    await loadAdminServices();
+    showToast('Services refreshed.', 'success');
+  });
+
+  // --- 3. Fees & Billing ---
+  const admFeeForm = document.getElementById('admFeeForm');
+  const admFeeStudent = document.getElementById('admFeeStudent');
+  const admFeeSaveBtn = document.getElementById('admFeeSaveBtn');
+  const admFeeCancelEditBtn = document.getElementById('admFeeCancelEditBtn');
+  const admFeeStatusFilter = document.getElementById('admFeeStatusFilter');
+  const admFeeList = document.getElementById('admFeeList');
+  let editingFeeId = null;
+
+  function resetAdminFeeForm() {
+    editingFeeId = null;
+    if (!admFeeForm) return;
+    admFeeForm.reset();
+    if (admFeeStudent) admFeeStudent.disabled = false;
+    clearFieldErrors(admFeeForm);
+    document.getElementById('admFeeFormTitle').textContent = 'Issue Fee Invoice';
+    admFeeSaveBtn.querySelector('.btn-label').textContent = 'Issue Invoice';
+    admFeeCancelEditBtn?.classList.add('hidden');
+  }
+  admFeeCancelEditBtn?.addEventListener('click', resetAdminFeeForm);
+
+  function renderAdminFees(items) {
+    if (!admFeeList) return;
+    clearEl(admFeeList);
+    if (items.length === 0) {
+      admFeeList.appendChild(buildEmptyState({
+        icon: 'wallet',
+        title: 'No fee invoices',
+        message: 'Issue an invoice using the form on the left.',
+      }));
+      return;
+    }
+
+    const badgeMap = {
+      paid: { label: 'Paid', cls: 'badge-active' },
+      submitted: { label: 'Submitted · Verify', cls: 'badge-info' },
+      pending: { label: 'Pending', cls: 'badge-warn' },
+      overdue: { label: 'Overdue', cls: 'badge-inactive' },
+    };
+
+    items.forEach((f) => {
+      const meta = badgeMap[f.status] || { label: f.status, cls: 'badge-info' };
+      admFeeList.appendChild(
+        dom('article', { className: 'campus-item-card' },
+          dom('div', { className: 'campus-item-head' },
+            dom('div', {},
+              dom('span', { className: 'eyebrow', text: `${f.studentName} (${f.registrationNo}) · ${f.term}` }),
+              dom('h3', { className: 'campus-item-title', text: `${f.title} (${f.category})` })
+            ),
+            dom('span', { className: `badge ${meta.cls}`, text: meta.label })
+          ),
+          dom('div', { className: 'campus-meta-row' },
+            dom('span', {}, createIcon('wallet', 'icon-sm'), formatINR(f.amount)),
+            dom('span', {}, createIcon('calendar', 'icon-sm'), `Due ${formatDate(f.dueDate)}`),
+            f.paymentRef ? dom('span', { className: 'mono', text: `${f.paymentMode}: ${f.paymentRef}` }) : null,
+            f.receiptNo ? dom('span', { className: 'mono', text: f.receiptNo }) : null
+          ),
+          dom('div', { className: 'action-group' },
+            f.status !== 'paid'
+              ? dom('button', {
+                  type: 'button',
+                  className: 'btn btn-primary btn-sm',
+                  text: f.status === 'submitted' ? 'Verify & Mark Paid' : 'Mark Paid',
+                  on: {
+                    click: async () => {
+                      try {
+                        await apiRequest(`/api/campus/fees/${f.id}`, { method: 'PUT', body: { status: 'paid' } });
+                        showToast('Invoice marked paid and receipt generated.', 'success');
+                        dirtySections.add('overview');
+                        await Promise.all([loadAdminFees(), loadStats()]);
+                      } catch (err) {
+                        showToast(err.message || 'Action failed.', 'error');
+                      }
+                    },
+                  },
+                })
+              : null,
+            dom('button', {
+              type: 'button',
+              className: 'btn btn-secondary btn-sm',
+              text: 'Edit',
+              on: {
+                click: () => {
+                  editingFeeId = f.id;
+                  if (admFeeStudent) { admFeeStudent.value = String(f.studentId || ''); admFeeStudent.disabled = true; }
+                  admFeeForm.term.value = f.term || '';
+                  admFeeForm.category.value = f.category || 'Tuition';
+                  admFeeForm.title.value = f.title || '';
+                  admFeeForm.amount.value = String(f.amount || '');
+                  admFeeForm.dueDate.value = toYmd(f.dueDate);
+                  admFeeForm.status.value = f.status === 'submitted' ? 'pending' : f.status;
+                  admFeeForm.adminNote.value = f.adminNote || '';
+                  document.getElementById('admFeeFormTitle').textContent = 'Edit Fee Invoice';
+                  admFeeSaveBtn.querySelector('.btn-label').textContent = 'Save Invoice';
+                  admFeeCancelEditBtn?.classList.remove('hidden');
+                },
+              },
+            }),
+            dom('button', {
+              type: 'button',
+              className: 'btn btn-danger btn-sm',
+              text: 'Delete',
+              on: {
+                click: () => openConfirmModal({
+                  type: 'delete-fee',
+                  id: f.id,
+                  title: 'Delete Fee Invoice',
+                  message: `Delete invoice "${f.title}" (${formatINR(f.amount)}) for ${f.studentName}?`,
+                  confirmText: 'Delete',
+                  danger: true,
+                }),
+              },
+            })
+          )
+        )
+      );
+    });
+  }
+
+  async function loadAdminFees() {
+    await ensureStudentOptions([admFeeStudent]);
+    try {
+      const q = admFeeStatusFilter?.value ? `?status=${encodeURIComponent(admFeeStatusFilter.value)}` : '';
+      const res = await apiRequest(`/api/campus/fees${q}`);
+      const items = res.data?.items || [];
+      const sum = res.data?.summary || {};
+      document.getElementById('admFeeTotalVal').textContent = formatINR(sum.totalBilled);
+      document.getElementById('admFeePaidVal').textContent = formatINR(sum.totalPaid);
+      document.getElementById('admFeeDueVal').textContent = formatINR(sum.balanceDue);
+      document.getElementById('admFeeSubVal').textContent = String(sum.submittedCount || 0);
+      renderAdminFees(items);
+    } catch (err) {
+      showToast(err.message || 'Failed to load fees.', 'error');
+    }
+  }
+
+  admFeeForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    clearFieldErrors(admFeeForm);
+    const payload = {
+      term: admFeeForm.term.value.trim(),
+      category: admFeeForm.category.value,
+      title: admFeeForm.title.value.trim(),
+      amount: Number(admFeeForm.amount.value),
+      dueDate: admFeeForm.dueDate.value,
+      status: admFeeForm.status.value,
+      adminNote: admFeeForm.adminNote.value.trim(),
+    };
+    if (!editingFeeId) payload.studentId = admFeeStudent?.value || '';
+
+    const errors = {};
+    if (!editingFeeId && !payload.studentId) errors.studentId = 'Select a student';
+    if (payload.title.length < 2) errors.title = 'Enter fee title';
+    if (!Number.isFinite(payload.amount) || payload.amount < 1) errors.amount = 'Enter valid amount';
+    if (!payload.dueDate) errors.dueDate = 'Choose due date';
+    if (Object.keys(errors).length > 0) {
+      showFieldErrors(admFeeForm, errors);
+      triggerShake(admFeeForm);
+      return;
+    }
+
+    const label = editingFeeId ? 'Save Invoice' : 'Issue Invoice';
+    setButtonLoading(admFeeSaveBtn, true, 'Saving...', label);
+    try {
+      await apiRequest(editingFeeId ? `/api/campus/fees/${editingFeeId}` : '/api/campus/fees', {
+        method: editingFeeId ? 'PUT' : 'POST',
+        body: payload,
+      });
+      showToast(editingFeeId ? 'Fee invoice updated.' : 'Fee invoice issued.', 'success');
+      resetAdminFeeForm();
+      dirtySections.add('overview');
+      await Promise.all([loadAdminFees(), loadStats()]);
+    } catch (err) {
+      if (err.errors) showFieldErrors(admFeeForm, err.errors);
+      showToast(err.message || 'Could not save invoice.', 'error');
+    } finally {
+      setButtonLoading(admFeeSaveBtn, false, 'Saving...', editingFeeId ? 'Save Invoice' : 'Issue Invoice');
+    }
+  });
+  admFeeStatusFilter?.addEventListener('change', loadAdminFees);
+  bindRefreshButton(document.getElementById('admFeeRefreshBtn'), async () => {
+    await loadAdminFees();
+    showToast('Fee ledger refreshed.', 'success');
+  });
+
+  // --- 4. Calendar ---
+  const admCalForm = document.getElementById('admCalForm');
+  const admCalSaveBtn = document.getElementById('admCalSaveBtn');
+  const admCalCancelEditBtn = document.getElementById('admCalCancelEditBtn');
+  const admCalList = document.getElementById('admCalList');
+  let editingCalId = null;
+
+  function resetAdminCalForm() {
+    editingCalId = null;
+    if (!admCalForm) return;
+    admCalForm.reset();
+    clearFieldErrors(admCalForm);
+    document.getElementById('admCalFormTitle').textContent = 'Add Calendar Item';
+    admCalSaveBtn.querySelector('.btn-label').textContent = 'Save Entry';
+    admCalCancelEditBtn?.classList.add('hidden');
+  }
+  admCalCancelEditBtn?.addEventListener('click', resetAdminCalForm);
+
+  function renderAdminCalendar(items) {
+    if (!admCalList) return;
+    clearEl(admCalList);
+    if (items.length === 0) {
+      admCalList.appendChild(buildEmptyState({
+        icon: 'calendar',
+        title: 'No calendar items published',
+        message: 'Add semester dates, holidays, or exam schedules on the left.',
+      }));
+      return;
+    }
+
+    items.forEach((c) => {
+      admCalList.appendChild(
+        dom('article', { className: 'campus-item-card' },
+          dom('div', { className: 'campus-item-head' },
+            dom('div', {},
+              dom('strong', { className: 'campus-item-title', text: c.title }),
+              dom('div', { className: 'card-subtitle mono', text: `${toYmd(c.date)}${c.location ? ` · ${c.location}` : ''}` })
+            ),
+            dom('span', { className: 'badge badge-info', text: c.category })
+          ),
+          c.description ? dom('p', { className: 'card-subtitle', text: c.description }) : null,
+          dom('div', { className: 'action-group' },
+            dom('button', {
+              type: 'button',
+              className: 'btn btn-secondary btn-sm',
+              text: 'Edit',
+              on: {
+                click: () => {
+                  editingCalId = c.id;
+                  admCalForm.title.value = c.title || '';
+                  admCalForm.date.value = toYmd(c.date);
+                  admCalForm.category.value = c.category || 'academic';
+                  admCalForm.location.value = c.location || '';
+                  admCalForm.description.value = c.description || '';
+                  document.getElementById('admCalFormTitle').textContent = 'Edit Calendar Item';
+                  admCalSaveBtn.querySelector('.btn-label').textContent = 'Save Changes';
+                  admCalCancelEditBtn?.classList.remove('hidden');
+                },
+              },
+            }),
+            dom('button', {
+              type: 'button',
+              className: 'btn btn-danger btn-sm',
+              text: 'Delete',
+              on: {
+                click: () => openConfirmModal({
+                  type: 'delete-calendar',
+                  id: c.id,
+                  title: 'Delete Calendar Entry',
+                  message: `Delete calendar entry "${c.title}"?`,
+                  confirmText: 'Delete',
+                  danger: true,
+                }),
+              },
+            })
+          )
+        )
+      );
+    });
+  }
+
+  async function loadAdminCalendar() {
+    try {
+      const res = await apiRequest('/api/campus/calendar');
+      renderAdminCalendar(res.data?.items || []);
+    } catch (err) {
+      showToast(err.message || 'Failed to load calendar.', 'error');
+    }
+  }
+
+  admCalForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    clearFieldErrors(admCalForm);
+    const payload = {
+      title: admCalForm.title.value.trim(),
+      date: admCalForm.date.value,
+      category: admCalForm.category.value,
+      location: admCalForm.location.value.trim(),
+      description: admCalForm.description.value.trim(),
+    };
+    if (payload.title.length < 2 || !payload.date) {
+      showFieldErrors(admCalForm, { title: payload.title.length < 2 ? 'Title min 2 chars' : undefined });
+      triggerShake(admCalForm);
+      return;
+    }
+
+    const label = editingCalId ? 'Save Changes' : 'Save Entry';
+    setButtonLoading(admCalSaveBtn, true, 'Saving...', label);
+    try {
+      await apiRequest(editingCalId ? `/api/campus/calendar/${editingCalId}` : '/api/campus/calendar', {
+        method: editingCalId ? 'PUT' : 'POST',
+        body: payload,
+      });
+      showToast(editingCalId ? 'Calendar item updated.' : 'Calendar item added.', 'success');
+      resetAdminCalForm();
+      await loadAdminCalendar();
+    } catch (err) {
+      if (err.errors) showFieldErrors(admCalForm, err.errors);
+      showToast(err.message || 'Could not save calendar item.', 'error');
+    } finally {
+      setButtonLoading(admCalSaveBtn, false, 'Saving...', editingCalId ? 'Save Changes' : 'Save Entry');
+    }
+  });
+  bindRefreshButton(document.getElementById('admCalRefreshBtn'), async () => {
+    await loadAdminCalendar();
+    showToast('Calendar refreshed.', 'success');
+  });
+
+  // --- 5. Campus Events & Attendees ---
+  const admEvtForm = document.getElementById('admEvtForm');
+  const admEvtSaveBtn = document.getElementById('admEvtSaveBtn');
+  const admEvtCancelEditBtn = document.getElementById('admEvtCancelEditBtn');
+  const admEvtList = document.getElementById('admEvtList');
+  const evtAttendeesBackdrop = document.getElementById('evtAttendeesBackdrop');
+  const evtAttendeesModal = document.getElementById('evtAttendeesModal');
+  const evtAttendeesList = document.getElementById('evtAttendeesList');
+  const evtAttendeesCtrl = bindModal(evtAttendeesBackdrop, evtAttendeesModal, ['closeEvtAttendeesBtn']);
+  let editingEvtId = null;
+
+  function resetAdminEvtForm() {
+    editingEvtId = null;
+    if (!admEvtForm) return;
+    admEvtForm.reset();
+    clearFieldErrors(admEvtForm);
+    document.getElementById('admEvtFormTitle').textContent = 'Create Event';
+    admEvtSaveBtn.querySelector('.btn-label').textContent = 'Save Event';
+    admEvtCancelEditBtn?.classList.add('hidden');
+  }
+  admEvtCancelEditBtn?.addEventListener('click', resetAdminEvtForm);
+
+  function renderAdminEvents(items) {
+    if (!admEvtList) return;
+    clearEl(admEvtList);
+    if (items.length === 0) {
+      admEvtList.appendChild(buildEmptyState({
+        icon: 'ticket',
+        title: 'No campus events published',
+        message: 'Create workshops, career fairs, or tech talks on the left so students can register.',
+      }));
+      return;
+    }
+
+    items.forEach((ev) => {
+      admEvtList.appendChild(
+        dom('article', { className: 'campus-item-card' },
+          dom('div', { className: 'campus-item-head' },
+            dom('div', {},
+              dom('span', { className: 'eyebrow', text: `${ev.category} · ${ev.organizer}` }),
+              dom('h3', { className: 'campus-item-title', text: ev.title })
+            ),
+            dom('span', { className: `badge ${ev.isOpen ? 'badge-active' : 'badge-inactive'}`, text: ev.isOpen ? 'Open' : 'Closed' })
+          ),
+          dom('div', { className: 'campus-meta-row' },
+            dom('span', {}, createIcon('calendar', 'icon-sm'), `${toYmd(ev.eventDate)} · ${ev.timeSlot}`),
+            dom('span', {}, createIcon('map-pin', 'icon-sm'), ev.venue),
+            dom('span', { className: 'mono', text: `${ev.registeredCount} / ${ev.maxSeats} registered` })
+          ),
+          dom('div', { className: 'action-group' },
+            dom('button', {
+              type: 'button',
+              className: 'btn btn-secondary btn-sm',
+              text: `Attendees (${ev.registeredCount})`,
+              on: {
+                click: () => {
+                  document.getElementById('evtAttendeesTitle').textContent = ev.title;
+                  document.getElementById('evtAttendeesSub').textContent = `${ev.registeredCount} of ${ev.maxSeats} seats filled`;
+                  clearEl(evtAttendeesList);
+                  const regs = ev.registrations || [];
+                  if (regs.length === 0) {
+                    evtAttendeesList.appendChild(buildEmptyState({ icon: 'users', title: 'No registrations yet', message: 'Students who register will appear here.' }));
+                  } else {
+                    regs.forEach((r) => {
+                      evtAttendeesList.appendChild(
+                        dom('div', { className: 'campus-item-card' },
+                          dom('strong', { text: `${r.studentName} (${r.registrationNo})` }),
+                          dom('span', { className: 'card-subtitle', text: `${r.department} · Registered ${formatDate(r.registeredAt)}` })
+                        )
+                      );
+                    });
+                  }
+                  evtAttendeesCtrl.open();
+                },
+              },
+            }),
+            dom('button', {
+              type: 'button',
+              className: 'btn btn-secondary btn-sm',
+              text: ev.isOpen ? 'Close Reg' : 'Open Reg',
+              on: {
+                click: async () => {
+                  try {
+                    await apiRequest(`/api/campus/events/${ev.id}`, { method: 'PUT', body: { isOpen: !ev.isOpen } });
+                    await loadAdminEvents();
+                  } catch (err) {
+                    showToast(err.message || 'Could not toggle registration.', 'error');
+                  }
+                },
+              },
+            }),
+            dom('button', {
+              type: 'button',
+              className: 'btn btn-secondary btn-sm',
+              text: 'Edit',
+              on: {
+                click: () => {
+                  editingEvtId = ev.id;
+                  admEvtForm.title.value = ev.title || '';
+                  admEvtForm.category.value = ev.category || 'Tech';
+                  admEvtForm.eventDate.value = toYmd(ev.eventDate);
+                  admEvtForm.timeSlot.value = ev.timeSlot || '';
+                  admEvtForm.maxSeats.value = String(ev.maxSeats || 120);
+                  admEvtForm.venue.value = ev.venue || '';
+                  admEvtForm.organizer.value = ev.organizer || '';
+                  admEvtForm.description.value = ev.description || '';
+                  document.getElementById('admEvtFormTitle').textContent = 'Edit Event';
+                  admEvtSaveBtn.querySelector('.btn-label').textContent = 'Save Changes';
+                  admEvtCancelEditBtn?.classList.remove('hidden');
+                },
+              },
+            }),
+            dom('button', {
+              type: 'button',
+              className: 'btn btn-danger btn-sm',
+              text: 'Delete',
+              on: {
+                click: () => openConfirmModal({
+                  type: 'delete-event',
+                  id: ev.id,
+                  title: 'Delete Campus Event',
+                  message: `Delete event "${ev.title}" (${ev.registeredCount} registered)?`,
+                  confirmText: 'Delete',
+                  danger: true,
+                }),
+              },
+            })
+          )
+        )
+      );
+    });
+  }
+
+  async function loadAdminEvents() {
+    try {
+      const res = await apiRequest('/api/campus/events?includeRegistrations=true');
+      renderAdminEvents(res.data?.items || []);
+    } catch (err) {
+      showToast(err.message || 'Failed to load events.', 'error');
+    }
+  }
+
+  admEvtForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    clearFieldErrors(admEvtForm);
+    const payload = {
+      title: admEvtForm.title.value.trim(),
+      category: admEvtForm.category.value,
+      eventDate: admEvtForm.eventDate.value,
+      timeSlot: admEvtForm.timeSlot.value.trim(),
+      maxSeats: Number(admEvtForm.maxSeats.value) || 120,
+      venue: admEvtForm.venue.value.trim(),
+      organizer: admEvtForm.organizer.value.trim(),
+      description: admEvtForm.description.value.trim(),
+    };
+    if (payload.title.length < 3 || !payload.eventDate || payload.venue.length < 2) {
+      showFieldErrors(admEvtForm, { title: payload.title.length < 3 ? 'Min 3 chars' : undefined });
+      triggerShake(admEvtForm);
+      return;
+    }
+
+    const label = editingEvtId ? 'Save Changes' : 'Save Event';
+    setButtonLoading(admEvtSaveBtn, true, 'Saving...', label);
+    try {
+      await apiRequest(editingEvtId ? `/api/campus/events/${editingEvtId}` : '/api/campus/events', {
+        method: editingEvtId ? 'PUT' : 'POST',
+        body: payload,
+      });
+      showToast(editingEvtId ? 'Event updated.' : 'Event created.', 'success');
+      resetAdminEvtForm();
+      dirtySections.add('overview');
+      await Promise.all([loadAdminEvents(), loadStats()]);
+    } catch (err) {
+      if (err.errors) showFieldErrors(admEvtForm, err.errors);
+      showToast(err.message || 'Could not save event.', 'error');
+    } finally {
+      setButtonLoading(admEvtSaveBtn, false, 'Saving...', editingEvtId ? 'Save Changes' : 'Save Event');
+    }
+  });
+  bindRefreshButton(document.getElementById('admEvtRefreshBtn'), async () => {
+    await loadAdminEvents();
+    showToast('Events refreshed.', 'success');
+  });
+
+  // --- 6. Mentors & Student Inquiries ---
+  const admMntForm = document.getElementById('admMntForm');
+  const admMntPrefillFac = document.getElementById('admMntPrefillFac');
+  const admMntSaveBtn = document.getElementById('admMntSaveBtn');
+  const admMntCancelEditBtn = document.getElementById('admMntCancelEditBtn');
+  const admMntList = document.getElementById('admMntList');
+  const admMntInquiriesList = document.getElementById('admMntInquiriesList');
+  let editingMentorId = null;
+
+  function resetAdminMentorForm() {
+    editingMentorId = null;
+    if (!admMntForm) return;
+    admMntForm.reset();
+    clearFieldErrors(admMntForm);
+    document.getElementById('admMntFormTitle').textContent = 'Add Mentor Profile';
+    admMntSaveBtn.querySelector('.btn-label').textContent = 'Save Mentor';
+    admMntCancelEditBtn?.classList.add('hidden');
+  }
+  admMntCancelEditBtn?.addEventListener('click', resetAdminMentorForm);
+
+  admMntPrefillFac?.addEventListener('change', () => {
+    const id = admMntPrefillFac.value;
+    if (!id || !admMntForm) return;
+    const fac = cachedFacultyList.find((f) => String(f.id) === id);
+    if (!fac) return;
+    admMntForm.name.value = fac.name || '';
+    admMntForm.email.value = fac.email || '';
+    if (!admMntForm.department.value.trim()) admMntForm.department.value = 'Computer Science';
+  });
+
+  function renderAdminMentors(mentors, inquiries) {
+    if (admMntList) {
+      clearEl(admMntList);
+      if (mentors.length === 0) {
+        admMntList.appendChild(buildEmptyState({
+          icon: 'message-circle',
+          title: 'No mentor profiles yet',
+          message: 'Add a faculty mentor on the left so students can send inquiries.',
+        }));
+      } else {
+        mentors.forEach((m, idx) => {
+          const av = dom('span');
+          renderAvatar(av, { name: m.name, sizeClass: 'avatar-md', colorShift: idx });
+          admMntList.appendChild(
+            dom('article', { className: 'campus-item-card' },
+              dom('div', { className: 'user-cell' }, av,
+                dom('div', { className: 'user-cell-meta' },
+                  dom('div', { className: 'action-group' },
+                    dom('strong', { className: 'user-cell-name', text: m.name }),
+                    m.isFaculty ? dom('span', { className: 'badge badge-info', text: 'Faculty Mentor' }) : null
+                  ),
+                  dom('div', { className: 'card-subtitle user-cell-sub', text: `${m.designation} · ${m.department}` })
+                )
+              ),
+              dom('span', { className: 'eyebrow', text: `${m.email} · ${m.officeRoom}` }),
+              dom('div', { className: 'action-group' },
+                dom('button', {
+                  type: 'button',
+                  className: 'btn btn-secondary btn-sm',
+                  text: m.isActive ? 'Deactivate' : 'Activate',
+                  on: {
+                    click: async () => {
+                      await apiRequest(`/api/campus/mentors/${m.id}`, { method: 'PUT', body: { isActive: !m.isActive } });
+                      dirtySections.add('overview');
+                      await Promise.all([loadAdminMentors(), loadStats()]);
+                    },
+                  },
+                }),
+                dom('button', {
+                  type: 'button',
+                  className: 'btn btn-secondary btn-sm',
+                  text: 'Edit',
+                  on: {
+                    click: () => {
+                      editingMentorId = m.id;
+                      admMntForm.name.value = m.name || '';
+                      admMntForm.email.value = m.email || '';
+                      admMntForm.department.value = m.department || '';
+                      admMntForm.designation.value = m.designation || '';
+                      admMntForm.officeRoom.value = m.officeRoom || '';
+                      admMntForm.officeHours.value = m.officeHours || '';
+                      admMntForm.specialization.value = m.specialization || '';
+                      document.getElementById('admMntFormTitle').textContent = 'Edit Mentor Profile';
+                      admMntSaveBtn.querySelector('.btn-label').textContent = 'Save Changes';
+                      admMntCancelEditBtn?.classList.remove('hidden');
+                    },
+                  },
+                }),
+                dom('button', {
+                  type: 'button',
+                  className: 'btn btn-danger btn-sm',
+                  text: 'Delete',
+                  on: {
+                    click: () => openConfirmModal({
+                      type: 'delete-mentor',
+                      id: m.id,
+                      title: 'Remove Mentor',
+                      message: `Remove mentor "${m.name}" and associated student inquiries?`,
+                      confirmText: 'Remove',
+                      danger: true,
+                    }),
+                  },
+                })
+              )
+            )
+          );
+        });
+      }
+    }
+
+    if (admMntInquiriesList) {
+      clearEl(admMntInquiriesList);
+      if (inquiries.length === 0) {
+        admMntInquiriesList.appendChild(buildEmptyState({
+          icon: 'mail',
+          title: 'No mentor inquiries yet',
+          message: 'Messages sent by students to mentors appear here for reply.',
+        }));
+      } else {
+        inquiries.forEach((inq) => {
+          const stSel = dom('select', {},
+            dom('option', { value: 'open', text: 'Open' }),
+            dom('option', { value: 'replied', text: 'Replied' }),
+            dom('option', { value: 'resolved', text: 'Resolved' })
+          );
+          stSel.value = inq.status;
+          const replyInp = dom('input', {
+            type: 'text',
+            value: inq.reply || '',
+            attrs: { placeholder: 'Write guidance / reply for student...', maxlength: '800' },
+          });
+          const replyBtn = dom('button', {
+            type: 'button',
+            className: 'btn btn-primary btn-sm',
+            text: 'Save Reply',
+            on: {
+              click: async () => {
+                setButtonLoading(replyBtn, true, '...', 'Save Reply');
+                try {
+                  await apiRequest(`/api/campus/mentor-inquiries/${inq.id}`, {
+                    method: 'PATCH',
+                    body: { status: stSel.value, reply: replyInp.value.trim() },
+                  });
+                  showToast('Inquiry reply saved.', 'success');
+                  dirtySections.add('overview');
+                  await Promise.all([loadAdminMentors(), loadStats()]);
+                } catch (err) {
+                  showToast(err.message || 'Could not save reply.', 'error');
+                  setButtonLoading(replyBtn, false, '...', 'Save Reply');
+                }
+              },
+            },
+          });
+
+          admMntInquiriesList.appendChild(
+            dom('article', { className: 'campus-item-card' },
+              dom('div', { className: 'campus-item-head' },
+                dom('div', {},
+                  dom('span', { className: 'eyebrow', text: `${inq.studentName} (${inq.registrationNo}) -> ${inq.mentorName}` }),
+                  dom('h4', { className: 'campus-item-title', text: inq.subject })
+                ),
+                dom('span', { className: `badge ${inq.status === 'resolved' ? 'badge-active' : inq.status === 'replied' ? 'badge-info' : 'badge-warn'}`, text: inq.status })
+              ),
+              dom('p', { className: 'card-subtitle', text: inq.message }),
+              dom('div', { className: 'action-group' }, stSel, replyInp, replyBtn)
+            )
+          );
+        });
+      }
+    }
+  }
+
+  async function loadAdminMentors() {
+    try {
+      const [facRes, mRes, iRes] = await Promise.all([
+        cachedFacultyList.length > 0 ? Promise.resolve(null) : apiRequest('/api/admin/users?role=faculty&limit=100').catch(() => null),
+        apiRequest('/api/campus/mentors?all=true'),
+        apiRequest('/api/campus/mentor-inquiries'),
+      ]);
+      if (facRes?.data?.items) cachedFacultyList = facRes.data.items;
+      if (admMntPrefillFac) {
+        const prev = admMntPrefillFac.value;
+        clearEl(admMntPrefillFac);
+        admMntPrefillFac.appendChild(dom('option', { value: '', text: 'Choose faculty account...' }));
+        cachedFacultyList.forEach((f) => admMntPrefillFac.appendChild(dom('option', { value: f.id, text: `${f.name} (${f.email})` })));
+        if (prev) admMntPrefillFac.value = prev;
+      }
+      renderAdminMentors(mRes.data?.items || [], iRes.data?.items || []);
+    } catch (err) {
+      showToast(err.message || 'Failed to load mentors.', 'error');
+    }
+  }
+
+  admMntForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    clearFieldErrors(admMntForm);
+    const payload = {
+      name: admMntForm.name.value.trim(),
+      email: admMntForm.email.value.trim().toLowerCase(),
+      department: admMntForm.department.value.trim(),
+      designation: admMntForm.designation.value.trim(),
+      officeRoom: admMntForm.officeRoom.value.trim(),
+      officeHours: admMntForm.officeHours.value.trim(),
+      specialization: admMntForm.specialization.value.trim(),
+    };
+    const errors = {};
+    if (payload.name.length < 2) errors.name = 'Name min 2 chars';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)) errors.email = 'Valid email required';
+    if (payload.department.length < 2) errors.department = 'Department required';
+    if (Object.keys(errors).length > 0) {
+      showFieldErrors(admMntForm, errors);
+      triggerShake(admMntForm);
+      return;
+    }
+
+    const label = editingMentorId ? 'Save Changes' : 'Save Mentor';
+    setButtonLoading(admMntSaveBtn, true, 'Saving...', label);
+    try {
+      await apiRequest(editingMentorId ? `/api/campus/mentors/${editingMentorId}` : '/api/campus/mentors', {
+        method: editingMentorId ? 'PUT' : 'POST',
+        body: payload,
+      });
+      showToast(editingMentorId ? 'Mentor updated.' : 'Mentor added.', 'success');
+      resetAdminMentorForm();
+      dirtySections.add('overview');
+      await Promise.all([loadAdminMentors(), loadStats()]);
+    } catch (err) {
+      if (err.errors) showFieldErrors(admMntForm, err.errors);
+      showToast(err.message || 'Could not save mentor.', 'error');
+    } finally {
+      setButtonLoading(admMntSaveBtn, false, 'Saving...', editingMentorId ? 'Save Changes' : 'Save Mentor');
+    }
+  });
+  bindRefreshButton(document.getElementById('admMntRefreshBtn'), async () => {
+    await loadAdminMentors();
+    showToast('Mentors refreshed.', 'success');
+  });
 
   function renderBellList(items) {
     renderBellPopoverList(bellList, bellBadge, items, {
@@ -2061,6 +3883,47 @@ document.addEventListener('DOMContentLoaded', async () => {
         deleteModalCtrl.close(false);
         showToast('Announcement deleted.', 'success');
         await loadAnnouncements();
+      } else if (action.type === 'delete-campus-img') {
+        await apiRequest(`/api/showcase/${action.id}`, { method: 'DELETE' });
+        clearPhotoCache();
+        deleteModalCtrl.close(false);
+        showToast('Campus showcase photo deleted.', 'success');
+        await loadCampusShowcase();
+      } else if (action.type === 'delete-result') {
+        await apiRequest(`/api/campus/results/${action.id}`, { method: 'DELETE' });
+        deleteModalCtrl.close(false);
+        showToast('Result deleted.', 'success');
+        dirtySections.add('overview');
+        await Promise.all([loadAdminResults(), loadStats()]);
+      } else if (action.type === 'delete-service') {
+        await apiRequest(`/api/campus/services/${action.id}`, { method: 'DELETE' });
+        deleteModalCtrl.close(false);
+        showToast('Service request deleted.', 'success');
+        dirtySections.add('overview');
+        await Promise.all([loadAdminServices(), loadStats()]);
+      } else if (action.type === 'delete-fee') {
+        await apiRequest(`/api/campus/fees/${action.id}`, { method: 'DELETE' });
+        deleteModalCtrl.close(false);
+        showToast('Fee invoice deleted.', 'success');
+        dirtySections.add('overview');
+        await Promise.all([loadAdminFees(), loadStats()]);
+      } else if (action.type === 'delete-calendar') {
+        await apiRequest(`/api/campus/calendar/${action.id}`, { method: 'DELETE' });
+        deleteModalCtrl.close(false);
+        showToast('Calendar item deleted.', 'success');
+        await loadAdminCalendar();
+      } else if (action.type === 'delete-event') {
+        await apiRequest(`/api/campus/events/${action.id}`, { method: 'DELETE' });
+        deleteModalCtrl.close(false);
+        showToast('Event deleted.', 'success');
+        dirtySections.add('overview');
+        await Promise.all([loadAdminEvents(), loadStats()]);
+      } else if (action.type === 'delete-mentor') {
+        await apiRequest(`/api/campus/mentors/${action.id}`, { method: 'DELETE' });
+        deleteModalCtrl.close(false);
+        showToast('Mentor removed.', 'success');
+        dirtySections.add('overview');
+        await Promise.all([loadAdminMentors(), loadStats()]);
       } else if (action.type === 'toggle-status') {
         await apiRequest(`/api/admin/users/${action.userId}/status`, { method: 'PATCH', body: { isActive: action.nextActive } });
         deleteModalCtrl.close(false);
@@ -2125,11 +3988,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     const name = createFacultyForm.name.value.trim();
     const email = createFacultyForm.email.value.trim().toLowerCase();
     const password = createFacultyForm.password.value;
+    const department = (createFacultyForm.department?.value || '').trim();
+    const designation = (createFacultyForm.designation?.value || '').trim();
+    const officeRoom = (createFacultyForm.officeRoom?.value || '').trim();
+    const officeHours = (createFacultyForm.officeHours?.value || '').trim();
     const errors = {};
     if (name.length < 2 || name.length > 100) errors.name = 'Name must be 2–100 chars';
     if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = 'Valid email required';
     if (password.length < 8 || password.length > 72 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
       errors.password = '8–72 chars with at least 1 letter and 1 number';
+    }
+    if (department && (department.includes('@') || !/[A-Za-z]/.test(department))) {
+      errors.department = 'Enter a department name, not an email';
     }
     if (Object.keys(errors).length > 0) {
       showFieldErrors(createFacultyForm, errors);
@@ -2137,12 +4007,18 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
 
+    const body = { name, email, password };
+    if (department) body.department = department;
+    if (designation) body.designation = designation;
+    if (officeRoom) body.officeRoom = officeRoom;
+    if (officeHours) body.officeHours = officeHours;
+
     setButtonLoading(createFacultyBtn, true, 'Creating...', 'Create Faculty');
     try {
-      await apiRequest('/api/admin/faculty', { method: 'POST', body: { name, email, password } });
+      await apiRequest('/api/admin/faculty', { method: 'POST', body });
       facultyModalCtrl.close(false);
-      showToast('Faculty account created.', 'success');
-      await markDirtyAndSync('users', 'faculty');
+      showToast('Faculty mentor account created.', 'success');
+      await markDirtyAndSync('users', 'faculty', 'mentors');
     } catch (err) {
       if (err.errors) showFieldErrors(createFacultyForm, err.errors);
       facultyAlert.textContent = err.message || 'Could not create faculty account.';
@@ -2450,7 +4326,15 @@ document.addEventListener('DOMContentLoaded', async () => {
       { icon: 'users', label: 'Go to Users', hint: 'g u', run: () => switchSection('users') },
       { icon: 'book', label: 'Go to Faculty Directory', hint: 'g f', run: () => switchSection('faculty') },
       { icon: 'plus', label: 'Create Faculty Account', hint: 'Create', run: () => { switchSection('faculty'); openFacultyModal(); } },
+      { icon: 'award', label: 'Go to Student Results', hint: 'g r', run: () => switchSection('results') },
+      { icon: 'clipboard', label: 'Go to Services Desk', hint: 'g v', run: () => switchSection('services') },
+      { icon: 'wallet', label: 'Go to Fee & Billing', hint: 'g b', run: () => switchSection('fees') },
+      { icon: 'calendar', label: 'Go to Campus Calendar', hint: 'g k', run: () => switchSection('calendar') },
+      { icon: 'ticket', label: 'Go to Campus Events', hint: 'g e', run: () => switchSection('events') },
+      { icon: 'message-circle', label: 'Go to Mentors & Inquiries', hint: 'g m', run: () => switchSection('mentors') },
       { icon: 'megaphone', label: 'Go to Announcements', hint: 'g a', run: () => switchSection('announcements') },
+      { icon: 'layers', label: 'Go to Partner Showcase', hint: 'g h', run: () => switchSection('showcase') },
+      { icon: 'image', label: 'Go to Campus Showcase', hint: 'g c', run: () => switchSection('campusShowcase') },
       { icon: 'download', label: 'Go to CSV Export', hint: 'g x', run: () => switchSection('export') },
       { icon: 'terminal', label: 'Go to Security Log', hint: 'g l', run: () => switchSection('securityLog') },
       { icon: 'user', label: 'Go to My Profile', hint: 'g p', run: () => switchSection('profile') },
@@ -2483,7 +4367,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       switchSection(initialSection, { updateHash: false });
     }
 
-    const bootTasks = [loadStats(), loadOverviewActivityFeed(), loadAnnouncements()];
+    const bootTasks = [
+      loadStats(),
+      loadOverviewActivityFeed(),
+      loadAnnouncements(),
+      apiRequest('/api/campus/services?status=pending').then((r) => syncServiceBadge(r.data?.items || [])).catch(() => {}),
+    ];
     if (initialSection !== 'overview' && initialSection !== 'announcements' && initialSection !== 'export') {
       bootTasks.push(ensureSectionLoaded(initialSection, true));
     }

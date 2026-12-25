@@ -21,7 +21,7 @@
 
       <div class="header-actions">
         <div class="header-pills">
-          <span class="pill-chip">Faculty</span>
+          <span class="pill-chip">Faculty Mentor</span>
           <span class="pill-chip">
             <span class="status-dot"></span>
             <span>Read-Only</span>
@@ -53,9 +53,10 @@
         </button>
 
         <div class="menu-wrap">
-          <button type="button" id="userMenuBtn" class="btn btn-secondary btn-sm" aria-expanded="false" aria-label="Open account menu">
+          <button type="button" id="userMenuBtn" class="btn btn-secondary btn-sm user-menu-chip" aria-expanded="false" aria-label="Open account menu">
             <span id="headerAvatarWrap"></span>
             <span id="headerUserName" class="cmd-trigger-label">Faculty</span>
+            <svg class="icon icon-sm user-menu-chevron" aria-hidden="true"><use href="/assets/icons.svg#chevron-down"></use></svg>
           </button>
 
           <div id="userMenu" class="popover sm hidden" role="menu">
@@ -109,8 +110,12 @@
                 <p id="facultyEmail" class="hero-sub">-</p>
                 <div class="hero-chips">
                   <span class="hero-chip">
+                    <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#message-circle"></use></svg>
+                    <span>Student Mentor Active</span>
+                  </span>
+                  <span class="hero-chip">
                     <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#shield"></use></svg>
-                    <span>Faculty Read-Only Directory</span>
+                    <span>Read-Only Student Directory</span>
                   </span>
                   <span class="hero-chip">
                     <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#lock"></use></svg>
@@ -120,7 +125,11 @@
               </div>
             </div>
             <div class="action-group">
-              <button type="button" id="heroPublishAnnBtn" class="btn btn-hero-light btn-sm">
+              <button type="button" id="heroMentorsBtn" class="btn btn-hero-light btn-sm">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#message-circle"></use></svg>
+                <span>Mentor Inbox</span>
+              </button>
+              <button type="button" id="heroPublishAnnBtn" class="btn btn-hero-outline btn-sm">
                 <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#megaphone"></use></svg>
                 <span>Publish Notice</span>
               </button>
@@ -155,13 +164,16 @@
               </div>
             </div>
             <div class="glass-metric">
-              <span class="tile tile-sm tile-lime" aria-hidden="true">
-                <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#check"></use></svg>
+              <span class="tile tile-sm tile-violet" aria-hidden="true">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#message-circle"></use></svg>
               </span>
               <div>
-                <div class="glass-metric-label">Page Status</div>
-                <div id="heroActiveMetric" class="glass-metric-val tabular">-</div>
+                <div class="glass-metric-label">Open Inquiries</div>
+                <div id="heroMentorOpenMetric" class="glass-metric-val tabular">0 open</div>
               </div>
+            </div>
+            <div class="glass-metric hidden" aria-hidden="true">
+              <div id="heroActiveMetric"></div>
             </div>
             <div class="glass-metric">
               <span class="tile tile-sm tile-sun" aria-hidden="true">
@@ -181,6 +193,11 @@
           <button type="button" id="tabDirBtn" class="btn btn-primary btn-sm" role="tab" aria-selected="true">
             <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#users"></use></svg>
             <span>Student Directory</span>
+          </button>
+          <button type="button" id="tabMentorBtn" class="btn btn-secondary btn-sm" role="tab" aria-selected="false">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#message-circle"></use></svg>
+            <span>Mentorship</span>
+            <span id="tabMentorBadge" class="badge badge-unread hidden">0</span>
           </button>
           <button type="button" id="tabAnnBtn" class="btn btn-secondary btn-sm" role="tab" aria-selected="false">
             <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#megaphone"></use></svg>
@@ -384,6 +401,71 @@
             </div>
           </div>
           <div id="facultyAnnList"></div>
+        </article>
+      </section>
+
+      <!-- Mentorship & Student Inquiries Panel -->
+      <section id="mentorshipPanel" class="hidden campus-split-layout" role="tabpanel" aria-labelledby="tabMentorBtn">
+        <form id="facMentorProfileForm" class="card admin-stack" novalidate>
+          <div>
+            <span class="eyebrow">Student Contact Directory</span>
+            <h2 class="card-title">My Mentor Card</h2>
+            <p class="card-subtitle">Students see these details under Contact Mentors and can message you directly.</p>
+          </div>
+          <div class="form-group">
+            <label for="facMntDept">Department</label>
+            <input type="text" id="facMntDept" name="department" list="facDeptDatalist" maxlength="100" required />
+            <div class="field-error" data-error-for="department"></div>
+          </div>
+          <div class="form-group">
+            <label for="facMntDesig">Designation / Role</label>
+            <input type="text" id="facMntDesig" name="designation" maxlength="80" placeholder="e.g. Faculty Mentor · CSE" />
+          </div>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="facMntRoom">Office Room</label>
+              <input type="text" id="facMntRoom" name="officeRoom" maxlength="60" placeholder="e.g. Block B · Room 204" />
+            </div>
+            <div class="form-group">
+              <label for="facMntHours">Office Hours</label>
+              <input type="text" id="facMntHours" name="officeHours" maxlength="80" placeholder="Mon–Fri · 2–4 PM" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="facMntSpec">Mentorship Focus / Bio</label>
+            <textarea id="facMntSpec" name="specialization" maxlength="140" placeholder="Research, capstone projects, internships, academic planning..."></textarea>
+          </div>
+          <div class="form-group">
+            <label class="check-label">
+              <input type="checkbox" id="facMntActive" name="isActive" checked />
+              <span>Available to receive student inquiries</span>
+            </label>
+          </div>
+          <button type="submit" id="facMntSaveBtn" class="btn btn-primary btn-full">
+            <span class="btn-label">Save Mentor Profile</span>
+          </button>
+        </form>
+
+        <article class="card">
+          <div class="modal-header">
+            <div>
+              <h2 class="card-title">Student Mentorship Inquiries</h2>
+              <p class="card-subtitle">Questions and advising requests sent to you by students</p>
+            </div>
+            <div class="action-group">
+              <select id="facMntStatusFilter" aria-label="Filter inquiries by status">
+                <option value="">All</option>
+                <option value="open">Open</option>
+                <option value="replied">Replied</option>
+                <option value="resolved">Resolved</option>
+              </select>
+              <button type="button" id="facMntRefreshBtn" class="btn btn-secondary btn-sm">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#refresh"></use></svg>
+                <span>Refresh</span>
+              </button>
+            </div>
+          </div>
+          <div id="facMentorInqList" class="profile-stack"></div>
         </article>
       </section>
 

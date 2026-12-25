@@ -236,23 +236,22 @@
       img.width = dim;
       img.height = dim;
 
+      const fallbackToInitials = () => {
+        img.remove();
+        container.classList.remove('avatar-has-photo');
+        initialsEl.classList.remove('hidden');
+      };
+
       img.addEventListener('load', () => {
         if (!img.naturalWidth || !img.naturalHeight) {
-          img.remove();
-          container.classList.remove('avatar-has-photo');
-          initialsEl.classList.remove('hidden');
+          fallbackToInitials();
           return;
         }
         img.classList.remove('hidden');
         initialsEl.classList.add('hidden');
       });
 
-      img.addEventListener('error', () => {
-        img.remove();
-        container.classList.remove('avatar-has-photo');
-        initialsEl.classList.remove('hidden');
-      });
-
+      img.addEventListener('error', fallbackToInitials);
       img.src = photoUrl;
       container.appendChild(img);
     }
@@ -301,6 +300,10 @@
 
     const mountIncoming = () => {
       if (seq !== viewSwapSeq) return;
+      if (outgoingEl && outgoingEl !== incomingEl) {
+        outgoingEl.classList.add('hidden');
+        outgoingEl.classList.remove('view-leaving-fwd', 'view-leaving-back');
+      }
       if (typeof onBeforeShow === 'function') onBeforeShow();
       if (incomingEl) {
         incomingEl.classList.remove(
@@ -321,10 +324,6 @@
     };
 
     if (immediate || reduced || !isOutVisible || sameVisible) {
-      if (outgoingEl && outgoingEl !== incomingEl) {
-        outgoingEl.classList.add('hidden');
-        outgoingEl.classList.remove('view-leaving-fwd', 'view-leaving-back');
-      }
       mountIncoming();
       return;
     }
@@ -337,8 +336,8 @@
       if (seq !== viewSwapSeq) return;
       outgoingEl.classList.add('hidden');
       outgoingEl.classList.remove('view-leaving-fwd', 'view-leaving-back');
-      mountIncoming();
-    }, 75);
+      requestAnimationFrame(mountIncoming);
+    }, 80);
   }
 
   function applyStagger(container) {
@@ -990,6 +989,122 @@
     });
   }
 
+  /** Attach shared gliding highlight + vertical text-roll nav motion (respects vertical sidebar & horizontal navs). */
+  function attachNavGlide(container, itemSelector, { vertical = false, rollText = false, activeClass = 'active' } = {}) {
+    if (!container || container.dataset.glideWired === '1') return;
+    container.dataset.glideWired = '1';
+    container.classList.add('nav-glide-scope');
+    if (vertical) container.classList.add('is-vertical');
+
+    const pill = document.createElement('span');
+    pill.className = `nav-glide-pill${vertical ? ' vertical' : ''}`;
+    pill.setAttribute('aria-hidden', 'true');
+    container.insertBefore(pill, container.firstChild);
+
+    if (rollText) {
+      container.querySelectorAll(itemSelector).forEach((el) => {
+        if (el.dataset.rollWired === '1') return;
+        const label = (el.textContent || '').trim();
+        if (!label) return;
+        el.dataset.rollWired = '1';
+        el.classList.add('nav-roll-item');
+        el.textContent = '';
+        const wrap = document.createElement('span');
+        wrap.className = 'nav-roll-window';
+        const top = document.createElement('span');
+        top.className = 'nav-roll-top';
+        top.textContent = label;
+        const bot = document.createElement('span');
+        bot.className = 'nav-roll-bot';
+        bot.setAttribute('aria-hidden', 'true');
+        bot.textContent = label;
+        wrap.append(top, bot);
+        el.appendChild(wrap);
+      });
+    }
+
+    const moveTo = (target) => {
+      if (!target || target.classList.contains('hidden') || target.offsetParent === null) {
+        container.classList.remove('glide-visible');
+        return;
+      }
+      container.classList.add('glide-visible');
+      if (vertical) {
+        container.style.setProperty('--glide-y', `${target.offsetTop}px`);
+        container.style.setProperty('--glide-h', `${target.offsetHeight}px`);
+      } else {
+        container.style.setProperty('--glide-x', `${target.offsetLeft}px`);
+        container.style.setProperty('--glide-w', `${target.offsetWidth}px`);
+      }
+    };
+
+    const getActiveItem = () =>
+      container.querySelector(`${itemSelector}.${activeClass}`) ||
+      container.querySelector(`${itemSelector}[aria-current="page"]`) ||
+      container.querySelector(`${itemSelector}[aria-selected="true"]`) ||
+      null;
+
+    const resetToActive = () => {
+      const act = getActiveItem();
+      if (act) moveTo(act);
+      else container.classList.remove('glide-visible');
+    };
+
+    container.addEventListener('pointerover', (e) => {
+      const item = e.target.closest(itemSelector);
+      if (item && container.contains(item)) moveTo(item);
+    });
+    container.addEventListener('focusin', (e) => {
+      const item = e.target.closest(itemSelector);
+      if (item && container.contains(item)) moveTo(item);
+    });
+    container.addEventListener('pointerleave', resetToActive);
+    container.addEventListener('focusout', (e) => {
+      if (!e.relatedTarget || !container.contains(e.relatedTarget)) {
+        resetToActive();
+      }
+    });
+    container.addEventListener('click', (e) => {
+      const item = e.target.closest(itemSelector);
+      if (!item || !container.contains(item)) return;
+      if (container.classList.contains('home-nav-links')) {
+        container.querySelectorAll(itemSelector).forEach((el) => el.classList.toggle(activeClass, el === item));
+      }
+      requestAnimationFrame(resetToActive);
+    });
+
+    if (typeof MutationObserver !== 'undefined') {
+      const mo = new MutationObserver(() => requestAnimationFrame(resetToActive));
+      mo.observe(container, { subtree: true, attributes: true, attributeFilter: ['class', 'aria-current', 'aria-selected'] });
+    }
+    window.addEventListener('resize', () => requestAnimationFrame(resetToActive), { passive: true });
+    requestAnimationFrame(resetToActive);
+  }
+
+  function initNavMotion() {
+    document.querySelectorAll('.home-nav-links').forEach((nav) => {
+      const firstLink = nav.querySelector('.home-nav-link');
+      if (firstLink && !nav.querySelector('.home-nav-link.active')) {
+        firstLink.classList.add('active');
+      }
+      attachNavGlide(nav, '.home-nav-link', { vertical: false, rollText: true });
+    });
+
+    document.querySelectorAll('#subviewNavRail').forEach((rail) => {
+      attachNavGlide(rail, '.subview-pill', { vertical: false });
+    });
+
+    document.querySelectorAll('[role="tablist"].action-group, .subview-bar [role="tablist"], .subview-bar .action-group[aria-label], [role="tablist"][aria-label="Faculty sections"] .action-group').forEach((tabs) => {
+      if (tabs.querySelector('[role="tab"]')) {
+        attachNavGlide(tabs, '[role="tab"]', { vertical: false });
+      }
+    });
+
+    document.querySelectorAll('#adminSidebar .sidebar-nav').forEach((snav) => {
+      attachNavGlide(snav, '.sidebar-link', { vertical: true });
+    });
+  }
+
   // Initialize saved theme immediately and attach global ripple + theme handlers
   applyTheme(getSavedTheme());
   document.addEventListener('DOMContentLoaded', () => {
@@ -999,6 +1114,7 @@
       btn.addEventListener('click', toggleTheme);
     });
     initLandingFeatures();
+    initNavMotion();
 
     const reduced =
       window.matchMedia &&
@@ -1018,11 +1134,116 @@
     }
   });
 
+  const SHOWCASE_ACCENTS = new Set(['teal', 'coral', 'sun', 'sky', 'violet', 'lime', 'slate']);
+
+  const COMPANY_LOGO_SLUGS = {
+    google: 'google',
+    deloitte: 'deloitte',
+    netflix: 'netflix',
+    infosys: 'infosys',
+    amazon: 'amazon',
+    aws: 'amazon',
+    oracle: 'oracle',
+    microsoft: 'microsoft',
+    tcs: 'tcs',
+    'tata consultancy services': 'tcs',
+    cisco: 'cisco',
+    adobe: 'adobe',
+    hsbc: 'hsbc',
+    walmart: 'walmart',
+    cognizant: 'cognizant',
+    salesforce: 'salesforce',
+    ibm: 'ibm',
+    paypal: 'paypal',
+    nvidia: 'nvidia',
+    accenture: 'accenture',
+    intel: 'intel',
+    shopify: 'shopify',
+    wipro: 'wipro',
+    servicenow: 'servicenow',
+    capgemini: 'capgemini',
+    stripe: 'stripe',
+  };
+
+  function getPartnerLogoUrl(name) {
+    const key = String(name || '').trim().toLowerCase();
+    const slug = COMPANY_LOGO_SLUGS[key];
+    return slug ? `/assets/company-logos/${slug}.svg` : null;
+  }
+
+  /** Render multi-row continuous marquee of partner badges; marks clones hidden for reduced-motion fallback. */
+  function renderShowcaseMarquee(container, items, speedSec = 28) {
+    if (!container) return;
+    clearEl(container);
+    const list = Array.isArray(items) ? items.filter((it) => it && it.name) : [];
+    if (list.length === 0) {
+      container.appendChild(
+        buildEmptyState({
+          icon: 'layers',
+          title: 'No partners listed yet',
+          message: 'Administrators can add partner badges in the Partner Showcase panel.',
+        })
+      );
+      return;
+    }
+
+    const rowCount = list.length >= 12 ? 3 : list.length >= 6 ? 2 : 1;
+    const rows = Array.from({ length: rowCount }, () => []);
+    list.forEach((item, idx) => rows[idx % rowCount].push(item));
+
+    const sec = Math.min(60, Math.max(14, Number(speedSec) || 28));
+    const buildChip = (item, isDup) => {
+      const accent = SHOWCASE_ACCENTS.has(item.accent) ? item.accent : 'teal';
+      const attrs = { className: `showcase-chip${isDup ? ' marquee-dup' : ''}` };
+      if (isDup) attrs.aria = { hidden: 'true' };
+
+      const logoUrl = getPartnerLogoUrl(item.name);
+      const mark = dom('span', { className: `sc-mark ${logoUrl ? 'sc-mark-logo' : `sc-${accent}`}`, aria: { hidden: 'true' } });
+      const initialsSpan = dom('span', { className: logoUrl ? 'sc-initials hidden' : 'sc-initials', text: getInitials(item.name).slice(0, 2) });
+      mark.appendChild(initialsSpan);
+
+      if (logoUrl) {
+        const img = document.createElement('img');
+        img.className = 'sc-logo-img';
+        img.src = logoUrl;
+        img.alt = '';
+        img.width = 30;
+        img.height = 30;
+        img.decoding = 'async';
+        img.addEventListener('error', () => {
+          img.remove();
+          mark.className = `sc-mark sc-${accent}`;
+          initialsSpan.classList.remove('hidden');
+        });
+        mark.appendChild(img);
+      }
+
+      return dom('div', attrs,
+        mark,
+        dom('div', { className: 'sc-chip-meta' },
+          dom('strong', { text: item.name }),
+          item.category ? dom('span', { className: 'sc-chip-cat', text: item.category }) : null
+        )
+      );
+    };
+
+    rows.forEach((rowItems, rowIdx) => {
+      const track = dom('div', { className: `marquee-track${rowIdx % 2 === 1 ? ' reverse' : ''}` });
+      track.style.animationDuration = `${sec + rowIdx * 4}s`;
+      rowItems.forEach((item) => track.appendChild(buildChip(item, false)));
+      rowItems.forEach((item) => track.appendChild(buildChip(item, true)));
+      container.appendChild(dom('div', { className: 'marquee-row' }, track));
+    });
+  }
+
   global.CampusUI = {
     applyTheme,
     toggleTheme,
+    initNavMotion,
+    attachNavGlide,
     pickReloadIndex,
     shuffleTiles,
+    renderShowcaseMarquee,
     RELOAD_ACCENT_INDEX,
     createIcon,
     clearEl,

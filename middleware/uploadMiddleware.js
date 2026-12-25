@@ -1,3 +1,6 @@
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 const multer = require('multer');
 
 const ALLOWED_MIME_EXTENSIONS = {
@@ -7,9 +10,36 @@ const ALLOWED_MIME_EXTENSIONS = {
 };
 
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024; // 2 MB
+const MAX_SHOWCASE_BYTES = 5 * 1024 * 1024; // 5 MB
+const MAX_RESULTS_CSV_BYTES = 2 * 1024 * 1024; // 2 MB
+const MAX_SHOWCASE_FILES_PER_REQUEST = 10;
 
-// Store uploaded photos in memory so they can be validated and persisted directly in MongoDB
+// Store uploaded profile photos in memory so they can be validated and persisted directly in MongoDB
 const storage = multer.memoryStorage();
+
+function resolveShowcaseUploadDir() {
+  const configured = (process.env.SHOWCASE_UPLOAD_DIR || 'uploads/showcase').trim();
+  const relOrAbs = configured || 'uploads/showcase';
+  return path.isAbsolute(relOrAbs)
+    ? relOrAbs
+    : path.resolve(process.cwd(), relOrAbs);
+}
+
+const showcaseStorage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    try {
+      const dir = resolveShowcaseUploadDir();
+      fs.mkdirSync(dir, { recursive: true });
+      cb(null, dir);
+    } catch (err) {
+      cb(err);
+    }
+  },
+  filename: (req, file, cb) => {
+    const ext = ALLOWED_MIME_EXTENSIONS[file.mimetype] || '.bin';
+    cb(null, `${crypto.randomUUID()}${ext}`);
+  },
+});
 
 function fileFilter(req, file, cb) {
   if (!ALLOWED_MIME_EXTENSIONS[file.mimetype]) {
@@ -22,6 +52,24 @@ function fileFilter(req, file, cb) {
   return cb(null, true);
 }
 
+const ALLOWED_CSV_MIMES = new Set([
+  'text/csv',
+  'application/csv',
+  'application/vnd.ms-excel',
+  'text/plain',
+]);
+
+function csvFileFilter(req, file, cb) {
+  const ext = path.extname(file.originalname || '').toLowerCase();
+  const isCsvMime = file.mimetype === 'text/csv' || file.mimetype === 'application/csv';
+  if (isCsvMime || (ext === '.csv' && (!file.mimetype || ALLOWED_CSV_MIMES.has(file.mimetype)))) {
+    return cb(null, true);
+  }
+  const err = new Error('Unsupported file type. Only CSV (.csv) files are allowed.');
+  err.statusCode = 415;
+  return cb(err, false);
+}
+
 const uploadPhotoMiddleware = multer({
   storage,
   fileFilter,
@@ -31,8 +79,32 @@ const uploadPhotoMiddleware = multer({
   },
 }).single('photo');
 
+const uploadShowcaseMiddleware = multer({
+  storage: showcaseStorage,
+  fileFilter,
+  limits: {
+    fileSize: MAX_SHOWCASE_BYTES,
+    files: MAX_SHOWCASE_FILES_PER_REQUEST,
+  },
+}).array('images', MAX_SHOWCASE_FILES_PER_REQUEST);
+
+const uploadResultsCsvMiddleware = multer({
+  storage,
+  fileFilter: csvFileFilter,
+  limits: {
+    fileSize: MAX_RESULTS_CSV_BYTES,
+    files: 1,
+  },
+}).single('file');
+
 module.exports = {
   uploadPhotoMiddleware,
+  uploadShowcaseMiddleware,
+  uploadResultsCsvMiddleware,
+  resolveShowcaseUploadDir,
   ALLOWED_MIME_EXTENSIONS,
   MAX_PHOTO_BYTES,
+  MAX_SHOWCASE_BYTES,
+  MAX_RESULTS_CSV_BYTES,
+  MAX_SHOWCASE_FILES_PER_REQUEST,
 };

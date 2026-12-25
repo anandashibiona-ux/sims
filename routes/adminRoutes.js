@@ -14,6 +14,7 @@ const {
   bulkUpdateStudentStatus,
   bulkDeleteStudents,
 } = require('../controllers/adminController');
+const { getShowcase, updateShowcase } = require('../controllers/showcaseController');
 
 const router = express.Router();
 
@@ -31,5 +32,7 @@ router.post('/students', createStudentByAdmin);
 router.patch('/students/bulk-status', bulkUpdateStudentStatus);
 router.post('/students/bulk-delete', bulkDeleteStudents);
 router.get('/students/export', exportStudentsCsv);
+router.get('/showcase', getShowcase);
+router.put('/showcase', updateShowcase);
 
 module.exports = router;

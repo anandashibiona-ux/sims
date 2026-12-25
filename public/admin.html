@@ -58,9 +58,10 @@
         </button>
 
         <div class="menu-wrap">
-          <button type="button" id="userMenuBtn" class="btn btn-secondary btn-sm" aria-expanded="false" aria-label="Open admin menu">
+          <button type="button" id="userMenuBtn" class="btn btn-secondary btn-sm user-menu-chip" aria-expanded="false" aria-label="Open admin menu">
             <span id="headerAvatarWrap"></span>
             <span id="headerUserName" class="ellipsis-name cmd-trigger-label">Administrator</span>
+            <svg class="icon icon-sm user-menu-chevron" aria-hidden="true"><use href="/assets/icons.svg#chevron-down"></use></svg>
           </button>
 
           <div id="userMenu" class="popover sm hidden" role="menu">
@@ -126,11 +127,55 @@
             <span class="sidebar-kbd" aria-hidden="true">g f</span>
           </button>
 
+          <div class="sidebar-group-label">Academics &amp; Desk</div>
+          <button type="button" class="sidebar-link" data-nav="results" data-tooltip="Results (g r)">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#award"></use></svg>
+            <span class="sidebar-label">Results</span>
+            <span class="sidebar-kbd" aria-hidden="true">g r</span>
+          </button>
+          <button type="button" class="sidebar-link" data-nav="services" data-tooltip="Services (g v)">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#clipboard"></use></svg>
+            <span class="sidebar-label">Services</span>
+            <span id="sidebarSvcPendingBadge" class="sidebar-badge hidden" title="Pending service requests">0</span>
+          </button>
+          <button type="button" class="sidebar-link" data-nav="fees" data-tooltip="Fee &amp; Billing (g b)">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#wallet"></use></svg>
+            <span class="sidebar-label">Fee &amp; Billing</span>
+            <span id="sidebarFeeVerifyBadge" class="sidebar-badge hidden" title="Fee payments awaiting verification">0</span>
+          </button>
+
+          <div class="sidebar-group-label">Campus Life</div>
+          <button type="button" class="sidebar-link" data-nav="calendar" data-tooltip="Calendar (g k)">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#calendar"></use></svg>
+            <span class="sidebar-label">Calendar</span>
+            <span class="sidebar-kbd" aria-hidden="true">g k</span>
+          </button>
+          <button type="button" class="sidebar-link" data-nav="events" data-tooltip="Events (g e)">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#ticket"></use></svg>
+            <span class="sidebar-label">Events</span>
+            <span class="sidebar-kbd" aria-hidden="true">g e</span>
+          </button>
+          <button type="button" class="sidebar-link" data-nav="mentors" data-tooltip="Mentors (g m)">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#message-circle"></use></svg>
+            <span class="sidebar-label">Mentors</span>
+            <span id="sidebarMentorOpenBadge" class="sidebar-badge hidden" title="Open mentor inquiries">0</span>
+          </button>
+
           <div class="sidebar-group-label">Communicate</div>
           <button type="button" class="sidebar-link" data-nav="announcements" data-tooltip="Announcements (g a)">
             <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#megaphone"></use></svg>
             <span class="sidebar-label">Announcements</span>
             <span class="sidebar-kbd" aria-hidden="true">g a</span>
+          </button>
+          <button type="button" class="sidebar-link" data-nav="showcase" data-tooltip="Partner Showcase (g h)">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#layers"></use></svg>
+            <span class="sidebar-label">Partner Showcase</span>
+            <span class="sidebar-kbd" aria-hidden="true">g h</span>
+          </button>
+          <button type="button" class="sidebar-link" data-nav="campusShowcase" data-tooltip="Campus Showcase (g c)">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#image"></use></svg>
+            <span class="sidebar-label">Campus Showcase</span>
+            <span class="sidebar-kbd" aria-hidden="true">g c</span>
           </button>
 
           <div class="sidebar-group-label">Data</div>
@@ -271,6 +316,52 @@
               </div>
               <svg id="sparkRecent" class="sparkline-svg" viewBox="0 0 120 32" aria-hidden="true"></svg>
             </article>
+          </div>
+
+          <div id="opsActionGrid" class="cmd-ops-grid" aria-label="Campus operations action queue">
+            <button type="button" id="opsServicesCard" class="cmd-ops-card">
+              <div class="cmd-ops-left">
+                <span class="tile tile-sm tile-teal" aria-hidden="true"><svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#clipboard"></use></svg></span>
+                <div>
+                  <span class="eyebrow">Services Queue</span>
+                  <div id="opsPendingSvcVal" class="cmd-ops-val">0</div>
+                </div>
+              </div>
+              <span class="badge badge-warn">Open &rarr;</span>
+            </button>
+
+            <button type="button" id="opsFeeCard" class="cmd-ops-card">
+              <div class="cmd-ops-left">
+                <span class="tile tile-sm tile-lime" aria-hidden="true"><svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#wallet"></use></svg></span>
+                <div>
+                  <span class="eyebrow">Payments to Verify</span>
+                  <div id="opsSubmittedFeeVal" class="cmd-ops-val">0</div>
+                </div>
+              </div>
+              <span id="opsDueBadge" class="badge badge-info">Ledger</span>
+            </button>
+
+            <button type="button" id="opsMentorsCard" class="cmd-ops-card">
+              <div class="cmd-ops-left">
+                <span class="tile tile-sm tile-sky" aria-hidden="true"><svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#message-circle"></use></svg></span>
+                <div>
+                  <span class="eyebrow">Mentor Inquiries</span>
+                  <div id="opsOpenInqVal" class="cmd-ops-val">0</div>
+                </div>
+              </div>
+              <span id="opsActiveMentorBadge" class="badge badge-active">0 mentors</span>
+            </button>
+
+            <button type="button" id="opsEventsCard" class="cmd-ops-card">
+              <div class="cmd-ops-left">
+                <span class="tile tile-sm tile-sun" aria-hidden="true"><svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#ticket"></use></svg></span>
+                <div>
+                  <span class="eyebrow">Open Events</span>
+                  <div id="opsOpenEventsVal" class="cmd-ops-val">0</div>
+                </div>
+              </div>
+              <span id="opsResultsCountBadge" class="badge badge-violet">0 results</span>
+            </button>
           </div>
 
           <div class="cmd-grid-12">
@@ -694,6 +785,707 @@
           </div>
         </section>
 
+        <!-- PARTNER SHOWCASE (Admin-only control for Student Digital ID marquee) -->
+        <section id="secShowcase" class="hidden admin-stack" aria-labelledby="showcaseAdminHeading">
+          <div class="cmd-page-head">
+            <div class="cmd-head-with-icon">
+              <span class="tile tile-sm tile-sky" aria-hidden="true"><svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#layers"></use></svg></span>
+              <div>
+                <div class="eyebrow">Student Dashboard Marquee</div>
+                <h1 id="showcaseAdminHeading" class="cmd-page-title">Partner Showcase</h1>
+                <p class="cmd-page-sub">Manage the flowing partner ticker displayed below Digital ID Card (Admin edit only)</p>
+              </div>
+            </div>
+            <div class="action-group">
+              <span id="scStatusBadge" class="badge badge-active">Visible to Students</span>
+              <button type="button" id="scSaveBtn" class="btn btn-primary btn-sm">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#check"></use></svg>
+                <span class="btn-label">Save Showcase</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="modal-header">
+              <div>
+                <h2 class="card-title">Live Marquee Preview</h2>
+                <p class="card-subtitle">Real-time preview of what students see under Digital ID Card</p>
+              </div>
+              <span id="scCountBadge" class="pill-chip mono">0 partners</span>
+            </div>
+            <div id="scPreviewWrap" class="showcase-card showcase-preview-box">
+              <div class="showcase-head">
+                <div>
+                  <h3 id="scPreviewHeading" class="showcase-title">Campus Hiring &amp; Partner Network</h3>
+                  <p id="scPreviewSub" class="showcase-sub">Leading recruiters and technology partners hiring across SIMS campus drives</p>
+                </div>
+              </div>
+              <div id="scPreviewMarquee" class="marquee-viewport"></div>
+            </div>
+          </div>
+
+          <div class="grid grid-2">
+            <article class="card">
+              <h2 class="card-title">Display Settings</h2>
+              <form id="scSettingsForm" class="admin-stack section-gap" novalidate>
+                <label class="sc-toggle-row">
+                  <input type="checkbox" id="scEnabledInput" name="enabled" checked />
+                  <span>Show flowing marquee under Student Digital ID</span>
+                </label>
+                <div class="form-group">
+                  <label for="scHeadingInput">Section Heading</label>
+                  <input type="text" id="scHeadingInput" name="heading" maxlength="100" required />
+                  <div class="field-error" data-error-for="heading"></div>
+                </div>
+                <div class="form-group">
+                  <label for="scSubheadingInput">Subheading</label>
+                  <input type="text" id="scSubheadingInput" name="subheading" maxlength="160" />
+                  <div class="field-error" data-error-for="subheading"></div>
+                </div>
+                <div class="form-group">
+                  <label for="scSpeedSelect">Flow Speed</label>
+                  <select id="scSpeedSelect" name="speedSec">
+                    <option value="18">Fast (18s loop)</option>
+                    <option value="28" selected>Balanced (28s loop)</option>
+                    <option value="42">Relaxed (42s loop)</option>
+                  </select>
+                </div>
+              </form>
+            </article>
+
+            <article class="card">
+              <div class="modal-header">
+                <h2 class="card-title">Manage Flowing Partners</h2>
+                <span class="eyebrow mono">Max 48</span>
+              </div>
+              <form id="scAddPartnerForm" class="sc-add-row section-gap" novalidate>
+                <label for="scNewName" class="sr-only">Partner name</label>
+                <input type="text" id="scNewName" name="name" placeholder="Company or partner name" maxlength="40" required />
+                <label for="scNewCategory" class="sr-only">Category</label>
+                <input type="text" id="scNewCategory" name="category" placeholder="Sector (optional)" maxlength="32" />
+                <label for="scNewAccent" class="sr-only">Badge color</label>
+                <select id="scNewAccent" name="accent" aria-label="Badge color">
+                  <option value="teal">Teal</option>
+                  <option value="sky">Sky</option>
+                  <option value="coral">Coral</option>
+                  <option value="violet">Violet</option>
+                  <option value="sun">Amber</option>
+                  <option value="lime">Lime</option>
+                  <option value="slate">Slate</option>
+                </select>
+                <button type="submit" id="scAddBtn" class="btn btn-secondary btn-sm">Add</button>
+              </form>
+              <div class="field-error" id="scAddError"></div>
+              <div id="scPartnerList" class="sc-tag-list section-gap" aria-label="Current showcase partners"></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- CAMPUS SHOWCASE (Admin-managed profile cover photos) -->
+        <section id="secCampusShowcase" class="hidden admin-stack" aria-labelledby="campusShowcaseHeading">
+          <div class="cmd-page-head">
+            <div class="cmd-head-with-icon">
+              <span class="tile tile-sm tile-teal" aria-hidden="true"><svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#image"></use></svg></span>
+              <div>
+                <div class="eyebrow">Student Cover Library</div>
+                <h1 id="campusShowcaseHeading" class="cmd-page-title">Campus Showcase</h1>
+                <p class="cmd-page-sub">Upload and organize landscape campus photos available for student profile covers</p>
+              </div>
+            </div>
+            <div class="action-group">
+              <span id="csCountPill" class="pill-chip mono">0 / 12 images</span>
+              <button type="button" id="csRefreshBtn" class="btn btn-secondary btn-sm">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#refresh"></use></svg>
+                <span class="btn-label">Refresh</span>
+              </button>
+            </div>
+          </div>
+
+          <article class="card">
+            <div class="modal-header">
+              <div>
+                <h2 class="card-title">Upload Campus Photos</h2>
+                <p class="card-subtitle">Upload 5&ndash;10 landscape photos, at least 1600 px wide, JPEG/PNG/WebP, max 5 MB each.</p>
+              </div>
+            </div>
+
+            <div id="csDropzone" class="dropzone" tabindex="0" role="button" aria-label="Select or drop up to 10 campus photos">
+              <svg class="icon icon-lg" aria-hidden="true"><use href="/assets/icons.svg#upload"></use></svg>
+              <p class="dropzone-title">Drag &amp; drop campus photos or click to browse</p>
+              <p class="form-hint">Up to 10 files per upload &middot; Server capacity: 12 images max</p>
+            </div>
+            <label for="csFileInput" class="sr-only">Choose campus photos</label>
+            <input type="file" id="csFileInput" name="images" class="sr-only" accept="image/jpeg,image/png,image/webp" multiple />
+            <div class="field-error" id="csUploadError"></div>
+
+            <div id="csQueueGrid" class="cs-queue-grid hidden section-gap"></div>
+
+            <div id="csUploadProgressWrap" class="cs-progress-wrap hidden section-gap">
+              <div class="cs-progress-track">
+                <div id="csUploadBarFill" class="cs-progress-fill"></div>
+              </div>
+              <span id="csUploadStatusText" class="card-subtitle mono">Uploading...</span>
+            </div>
+
+            <div id="csUploadActions" class="action-group section-gap hidden">
+              <button type="button" id="csUploadBtn" class="btn btn-primary btn-sm">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#upload"></use></svg>
+                <span class="btn-label">Upload Photos</span>
+              </button>
+              <button type="button" id="csClearQueueBtn" class="btn btn-secondary btn-sm">Clear Selection</button>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="modal-header">
+              <div>
+                <h2 class="card-title">Campus Showcase Gallery</h2>
+                <p class="card-subtitle">Edit titles, toggle student visibility, adjust order, or delete unused covers</p>
+              </div>
+            </div>
+            <div id="csGallerySkeleton" class="hidden">
+              <div class="skeleton skeleton-line"></div>
+              <div class="skeleton skeleton-line"></div>
+            </div>
+            <div id="csGalleryGrid" class="cs-gallery-grid"></div>
+          </article>
+        </section>
+
+        <!-- RESULTS -->
+        <section id="secResults" class="hidden admin-stack" aria-labelledby="resultsAdminHeading">
+          <div class="cmd-page-head">
+            <div class="cmd-head-with-icon">
+              <span class="tile tile-sm tile-coral" aria-hidden="true"><svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#award"></use></svg></span>
+              <div>
+                <div class="eyebrow">Academic Records</div>
+                <h1 id="resultsAdminHeading" class="cmd-page-title">Student Results</h1>
+                <p class="cmd-page-sub">Publish, edit, and verify semester marksheets and GPA</p>
+              </div>
+            </div>
+            <div class="action-group">
+              <button type="button" id="admResFocusCsvBtn" class="btn btn-primary btn-sm">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#upload"></use></svg>
+                <span>Import CSV</span>
+              </button>
+              <button type="button" id="admResSampleCsvBtn" class="btn btn-secondary btn-sm">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#download"></use></svg>
+                <span>Sample CSV</span>
+              </button>
+              <button type="button" id="admResRefreshBtn" class="btn btn-secondary btn-sm">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#refresh"></use></svg>
+                <span>Refresh</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="campus-split-layout">
+            <div class="admin-stack">
+              <form id="admResultCsvForm" class="card admin-stack" novalidate>
+                <div>
+                  <span class="eyebrow">Bulk Import</span>
+                  <h2 class="card-title">Import Results CSV</h2>
+                  <p class="card-subtitle">Matches each row to the student by registration number or email and updates their portal automatically.</p>
+                </div>
+                <div class="form-group">
+                  <label for="admResCsvFile">CSV File (.csv)</label>
+                  <input type="file" id="admResCsvFile" name="file" accept=".csv,text/csv" />
+                  <div class="card-subtitle">Columns: <code>registrationNo</code> (or <code>email</code>), <code>semester</code>, <code>courseCode</code>, <code>subject</code>, <code>marks</code>. Optional: <code>maxMarks</code>, <code>credits</code>, <code>examSession</code>, <code>grade</code>.</div>
+                  <div class="field-error" data-error-for="file"></div>
+                </div>
+                <div class="action-group">
+                  <button type="submit" id="admResCsvImportBtn" class="btn btn-primary btn-sm">
+                    <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#upload"></use></svg>
+                    <span class="btn-label">Upload &amp; Import CSV</span>
+                  </button>
+                  <button type="button" id="admResCsvTemplateBtn" class="btn btn-secondary btn-sm">Download Sample</button>
+                </div>
+                <div id="admResCsvSummary" class="csv-import-report hidden" aria-live="polite"></div>
+              </form>
+
+              <form id="admResultForm" class="card admin-stack" novalidate>
+              <div>
+                <h2 id="admResFormTitle" class="card-title">Publish Result</h2>
+                <p class="card-subtitle">Grade &amp; Pass/Fail auto-calculate from marks if left Auto</p>
+              </div>
+              <div class="form-group">
+                <label for="admResStudent">Student</label>
+                <select id="admResStudent" name="studentId" required>
+                  <option value="">Select student...</option>
+                </select>
+                <div class="field-error" data-error-for="studentId"></div>
+              </div>
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="admResSemester">Semester</label>
+                  <select id="admResSemester" name="semester" required>
+                    <option value="1">Semester 1</option>
+                    <option value="2">Semester 2</option>
+                    <option value="3">Semester 3</option>
+                    <option value="4">Semester 4</option>
+                    <option value="5">Semester 5</option>
+                    <option value="6">Semester 6</option>
+                    <option value="7">Semester 7</option>
+                    <option value="8">Semester 8</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="admResSession">Exam Session</label>
+                  <input type="text" id="admResSession" name="examSession" value="Fall 2026" maxlength="40" />
+                </div>
+              </div>
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="admResCode">Course Code</label>
+                  <input type="text" id="admResCode" name="courseCode" placeholder="e.g. CS301" maxlength="20" required />
+                  <div class="field-error" data-error-for="courseCode"></div>
+                </div>
+                <div class="form-group">
+                  <label for="admResCredits">Credits</label>
+                  <input type="number" id="admResCredits" name="credits" value="4" min="0.5" max="12" step="0.5" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="admResSubject">Subject Title</label>
+                <input type="text" id="admResSubject" name="subject" placeholder="e.g. Data Structures & Algorithms" maxlength="100" required />
+                <div class="field-error" data-error-for="subject"></div>
+              </div>
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="admResMarks">Marks</label>
+                  <input type="number" id="admResMarks" name="marks" min="0" max="1000" value="85" required />
+                  <div class="field-error" data-error-for="marks"></div>
+                </div>
+                <div class="form-group">
+                  <label for="admResMaxMarks">Max Marks</label>
+                  <input type="number" id="admResMaxMarks" name="maxMarks" min="1" max="1000" value="100" required />
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="admResGrade">Grade (Optional)</label>
+                <select id="admResGrade" name="grade">
+                  <option value="">Auto-calculate</option>
+                  <option value="O">O</option>
+                  <option value="A+">A+</option>
+                  <option value="A">A</option>
+                  <option value="B+">B+</option>
+                  <option value="B">B</option>
+                  <option value="C">C</option>
+                  <option value="P">P</option>
+                  <option value="F">F</option>
+                </select>
+              </div>
+              <div class="action-group">
+                <button type="submit" id="admResSaveBtn" class="btn btn-primary btn-full"><span class="btn-label">Publish Result</span></button>
+                <button type="button" id="admResCancelEditBtn" class="btn btn-secondary hidden">Cancel</button>
+              </div>
+              </form>
+            </div>
+
+            <article class="card">
+              <div class="modal-header">
+                <div>
+                  <h2 class="card-title">Published Marksheets</h2>
+                  <p id="admResSub" class="card-subtitle">0 records</p>
+                </div>
+                <div class="action-group">
+                  <select id="admResFilterStu" aria-label="Filter results by student">
+                    <option value="">All Students</option>
+                  </select>
+                  <select id="admResFilterSem" aria-label="Filter results by semester">
+                    <option value="">All Sems</option>
+                    <option value="1">Sem 1</option><option value="2">Sem 2</option>
+                    <option value="3">Sem 3</option><option value="4">Sem 4</option>
+                    <option value="5">Sem 5</option><option value="6">Sem 6</option>
+                  </select>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Student</th>
+                      <th>Course</th>
+                      <th>Sem</th>
+                      <th>Marks</th>
+                      <th>Grade</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admResultsBody"></tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- SERVICES DESK -->
+        <section id="secServices" class="hidden admin-stack" aria-labelledby="servicesAdminHeading">
+          <div class="cmd-page-head">
+            <div class="cmd-head-with-icon">
+              <span class="tile tile-sm tile-teal" aria-hidden="true"><svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#clipboard"></use></svg></span>
+              <div>
+                <div class="eyebrow">Student Service Desk</div>
+                <h1 id="servicesAdminHeading" class="cmd-page-title">Services &amp; Requests</h1>
+                <p class="cmd-page-sub">Review certificate, transcript, and campus pass requests</p>
+              </div>
+            </div>
+            <div class="action-group">
+              <select id="admSvcStatusFilter" aria-label="Filter requests by status">
+                <option value="">All Statuses</option>
+                <option value="pending">Pending</option>
+                <option value="in_review">In Review</option>
+                <option value="approved">Approved</option>
+                <option value="ready">Ready for Pickup</option>
+                <option value="rejected">Rejected</option>
+              </select>
+              <button type="button" id="admSvcRefreshBtn" class="btn btn-secondary btn-sm">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#refresh"></use></svg>
+                <span>Refresh</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="admServicesList" class="profile-stack"></div>
+        </section>
+
+        <!-- FEE & BILLING -->
+        <section id="secFees" class="hidden admin-stack" aria-labelledby="feesAdminHeading">
+          <div class="cmd-page-head">
+            <div class="cmd-head-with-icon">
+              <span class="tile tile-sm tile-lime" aria-hidden="true"><svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#wallet"></use></svg></span>
+              <div>
+                <div class="eyebrow">Institutional Billing</div>
+                <h1 id="feesAdminHeading" class="cmd-page-title">Fee &amp; Payments</h1>
+                <p class="cmd-page-sub">Issue student invoices, verify submitted payment references, and generate receipts</p>
+              </div>
+            </div>
+            <button type="button" id="admFeeRefreshBtn" class="btn btn-secondary btn-sm">
+              <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#refresh"></use></svg>
+              <span>Refresh</span>
+            </button>
+          </div>
+
+          <div class="campus-kpi-strip">
+            <div class="campus-kpi-box"><span class="eyebrow">Total Billed</span><strong id="admFeeTotalVal">-</strong></div>
+            <div class="campus-kpi-box"><span class="eyebrow">Collected</span><strong id="admFeePaidVal">-</strong></div>
+            <div class="campus-kpi-box"><span class="eyebrow">Balance Due</span><strong id="admFeeDueVal">-</strong></div>
+            <div class="campus-kpi-box"><span class="eyebrow">To Verify</span><strong id="admFeeSubVal">0</strong></div>
+          </div>
+
+          <div class="campus-split-layout">
+            <form id="admFeeForm" class="card admin-stack" novalidate>
+              <div>
+                <h2 id="admFeeFormTitle" class="card-title">Issue Fee Invoice</h2>
+                <p class="card-subtitle">Assign tuition, exam, or hostel fees directly to a student ledger</p>
+              </div>
+              <div class="form-group">
+                <label for="admFeeStudent">Student</label>
+                <select id="admFeeStudent" name="studentId" required>
+                  <option value="">Select student...</option>
+                </select>
+                <div class="field-error" data-error-for="studentId"></div>
+              </div>
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="admFeeTerm">Term</label>
+                  <input type="text" id="admFeeTerm" name="term" value="Semester 3 · 2026" maxlength="60" required />
+                </div>
+                <div class="form-group">
+                  <label for="admFeeCat">Category</label>
+                  <select id="admFeeCat" name="category">
+                    <option value="Tuition">Tuition</option>
+                    <option value="Hostel">Hostel</option>
+                    <option value="Examination">Examination</option>
+                    <option value="Lab & Library">Lab &amp; Library</option>
+                    <option value="Events / Misc">Events / Misc</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="admFeeTitle">Fee Title</label>
+                <input type="text" id="admFeeTitle" name="title" placeholder="e.g. Semester Tuition Fee" maxlength="100" required />
+                <div class="field-error" data-error-for="title"></div>
+              </div>
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="admFeeAmount">Amount (₹)</label>
+                  <input type="number" id="admFeeAmount" name="amount" min="1" max="10000000" value="45000" required />
+                  <div class="field-error" data-error-for="amount"></div>
+                </div>
+                <div class="form-group">
+                  <label for="admFeeDue">Due Date</label>
+                  <input type="date" id="admFeeDue" name="dueDate" required />
+                  <div class="field-error" data-error-for="dueDate"></div>
+                </div>
+              </div>
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="admFeeStatus">Status</label>
+                  <select id="admFeeStatus" name="status">
+                    <option value="pending">Pending</option>
+                    <option value="paid">Paid</option>
+                    <option value="overdue">Overdue</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="admFeeNote">Admin Note</label>
+                  <input type="text" id="admFeeNote" name="adminNote" maxlength="250" placeholder="Optional note" />
+                </div>
+              </div>
+              <div class="action-group">
+                <button type="submit" id="admFeeSaveBtn" class="btn btn-primary btn-full"><span class="btn-label">Issue Invoice</span></button>
+                <button type="button" id="admFeeCancelEditBtn" class="btn btn-secondary hidden">Cancel</button>
+              </div>
+            </form>
+
+            <article class="card">
+              <div class="modal-header">
+                <h2 class="card-title">Fee Invoices</h2>
+                <select id="admFeeStatusFilter" aria-label="Filter fee invoices">
+                  <option value="">All Statuses</option>
+                  <option value="submitted">Awaiting Verification</option>
+                  <option value="pending">Pending</option>
+                  <option value="overdue">Overdue</option>
+                  <option value="paid">Paid</option>
+                </select>
+              </div>
+              <div id="admFeeList" class="profile-stack"></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- CALENDAR -->
+        <section id="secCalendar" class="hidden admin-stack" aria-labelledby="calAdminHeading">
+          <div class="cmd-page-head">
+            <div class="cmd-head-with-icon">
+              <span class="tile tile-sm tile-violet" aria-hidden="true"><svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#calendar"></use></svg></span>
+              <div>
+                <div class="eyebrow">Academic Schedule</div>
+                <h1 id="calAdminHeading" class="cmd-page-title">Campus Calendar</h1>
+                <p class="cmd-page-sub">Publish academic dates, exam schedules, holidays, and deadlines</p>
+              </div>
+            </div>
+            <button type="button" id="admCalRefreshBtn" class="btn btn-secondary btn-sm">
+              <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#refresh"></use></svg>
+              <span>Refresh</span>
+            </button>
+          </div>
+
+          <div class="campus-split-layout">
+            <form id="admCalForm" class="card admin-stack" novalidate>
+              <div>
+                <h2 id="admCalFormTitle" class="card-title">Add Calendar Item</h2>
+              </div>
+              <div class="form-group">
+                <label for="admCalTitle">Title</label>
+                <input type="text" id="admCalTitle" name="title" placeholder="e.g. Mid-Semester Examinations" maxlength="100" required />
+                <div class="field-error" data-error-for="title"></div>
+              </div>
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="admCalDate">Start Date</label>
+                  <input type="date" id="admCalDate" name="date" required />
+                </div>
+                <div class="form-group">
+                  <label for="admCalCategory">Category</label>
+                  <select id="admCalCategory" name="category">
+                    <option value="academic">Academic</option>
+                    <option value="exam">Exam</option>
+                    <option value="holiday">Holiday</option>
+                    <option value="deadline">Deadline</option>
+                    <option value="event">Event</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="admCalLocation">Location (Optional)</label>
+                <input type="text" id="admCalLocation" name="location" placeholder="e.g. Examination Block A" maxlength="80" />
+              </div>
+              <div class="form-group">
+                <label for="admCalDesc">Description</label>
+                <textarea id="admCalDesc" name="description" maxlength="400" placeholder="Optional details for students..."></textarea>
+              </div>
+              <div class="action-group">
+                <button type="submit" id="admCalSaveBtn" class="btn btn-primary btn-full"><span class="btn-label">Save Entry</span></button>
+                <button type="button" id="admCalCancelEditBtn" class="btn btn-secondary hidden">Cancel</button>
+              </div>
+            </form>
+
+            <article class="card">
+              <div class="modal-header">
+                <h2 class="card-title">Published Calendar Dates</h2>
+              </div>
+              <div id="admCalList" class="profile-stack"></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- CAMPUS EVENTS -->
+        <section id="secEvents" class="hidden admin-stack" aria-labelledby="eventsAdminHeading">
+          <div class="cmd-page-head">
+            <div class="cmd-head-with-icon">
+              <span class="tile tile-sm tile-sun" aria-hidden="true"><svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#ticket"></use></svg></span>
+              <div>
+                <div class="eyebrow">Student Activities</div>
+                <h1 id="eventsAdminHeading" class="cmd-page-title">Campus Events &amp; Registrations</h1>
+                <p class="cmd-page-sub">Create campus events, manage capacity, and inspect registered attendees</p>
+              </div>
+            </div>
+            <button type="button" id="admEvtRefreshBtn" class="btn btn-secondary btn-sm">
+              <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#refresh"></use></svg>
+              <span>Refresh</span>
+            </button>
+          </div>
+
+          <div class="campus-split-layout">
+            <form id="admEvtForm" class="card admin-stack" novalidate>
+              <h2 id="admEvtFormTitle" class="card-title">Create Event</h2>
+              <div class="form-group">
+                <label for="admEvtTitle">Event Title</label>
+                <input type="text" id="admEvtTitle" name="title" placeholder="e.g. Annual Cloud & AI Hackathon" maxlength="120" required />
+                <div class="field-error" data-error-for="title"></div>
+              </div>
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="admEvtCategory">Category</label>
+                  <select id="admEvtCategory" name="category">
+                    <option value="Tech">Tech</option>
+                    <option value="Workshop">Workshop</option>
+                    <option value="Career">Career</option>
+                    <option value="Cultural">Cultural</option>
+                    <option value="Sports">Sports</option>
+                    <option value="Seminar">Seminar</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="admEvtDate">Event Date</label>
+                  <input type="date" id="admEvtDate" name="eventDate" required />
+                </div>
+              </div>
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="admEvtTime">Time Slot</label>
+                  <input type="text" id="admEvtTime" name="timeSlot" value="10:00 AM" maxlength="40" />
+                </div>
+                <div class="form-group">
+                  <label for="admEvtSeats">Max Seats</label>
+                  <input type="number" id="admEvtSeats" name="maxSeats" min="1" max="5000" value="120" required />
+                </div>
+              </div>
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="admEvtVenue">Venue</label>
+                  <input type="text" id="admEvtVenue" name="venue" placeholder="e.g. Main Auditorium" maxlength="100" required />
+                </div>
+                <div class="form-group">
+                  <label for="admEvtOrg">Organizer</label>
+                  <input type="text" id="admEvtOrg" name="organizer" value="SIMS Innovation Cell" maxlength="80" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="admEvtDesc">Description</label>
+                <textarea id="admEvtDesc" name="description" maxlength="600" placeholder="Agenda, speakers, or prerequisites..."></textarea>
+              </div>
+              <div class="action-group">
+                <button type="submit" id="admEvtSaveBtn" class="btn btn-primary btn-full"><span class="btn-label">Save Event</span></button>
+                <button type="button" id="admEvtCancelEditBtn" class="btn btn-secondary hidden">Cancel</button>
+              </div>
+            </form>
+
+            <article class="card">
+              <div class="modal-header">
+                <h2 class="card-title">Events &amp; Attendance</h2>
+              </div>
+              <div id="admEvtList" class="profile-stack"></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- MENTORS & INQUIRIES -->
+        <section id="secMentors" class="hidden admin-stack" aria-labelledby="mentorsAdminHeading">
+          <div class="cmd-page-head">
+            <div class="cmd-head-with-icon">
+              <span class="tile tile-sm tile-sky" aria-hidden="true"><svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#message-circle"></use></svg></span>
+              <div>
+                <div class="eyebrow">Student Guidance</div>
+                <h1 id="mentorsAdminHeading" class="cmd-page-title">Mentors &amp; Student Inquiries</h1>
+                <p class="cmd-page-sub">Manage faculty mentors directory and reply to student advisement messages</p>
+              </div>
+            </div>
+            <button type="button" id="admMntRefreshBtn" class="btn btn-secondary btn-sm">
+              <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#refresh"></use></svg>
+              <span>Refresh</span>
+            </button>
+          </div>
+
+          <div class="campus-split-layout">
+            <form id="admMntForm" class="card admin-stack" novalidate>
+              <h2 id="admMntFormTitle" class="card-title">Add Mentor Profile</h2>
+              <div class="form-group">
+                <label for="admMntPrefillFac">Quick Fill from Faculty (Optional)</label>
+                <select id="admMntPrefillFac">
+                  <option value="">Choose faculty account...</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="admMntName">Full Name</label>
+                <input type="text" id="admMntName" name="name" maxlength="100" required />
+                <div class="field-error" data-error-for="name"></div>
+              </div>
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="admMntEmail">Email</label>
+                  <input type="email" id="admMntEmail" name="email" maxlength="254" required />
+                  <div class="field-error" data-error-for="email"></div>
+                </div>
+                <div class="form-group">
+                  <label for="admMntDept">Department</label>
+                  <input type="text" id="admMntDept" name="department" list="departmentDatalist" placeholder="e.g. Computer Science" maxlength="100" required />
+                  <div class="field-error" data-error-for="department"></div>
+                </div>
+              </div>
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="admMntRole">Designation</label>
+                  <input type="text" id="admMntRole" name="designation" value="Faculty Advisor" maxlength="80" />
+                </div>
+                <div class="form-group">
+                  <label for="admMntRoom">Office Room</label>
+                  <input type="text" id="admMntRoom" name="officeRoom" value="Block B · Room 204" maxlength="60" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="admMntHours">Office Hours</label>
+                <input type="text" id="admMntHours" name="officeHours" value="Mon – Fri · 2:00 PM – 4:00 PM" maxlength="80" />
+              </div>
+              <div class="form-group">
+                <label for="admMntSpec">Specialization / Notes</label>
+                <input type="text" id="admMntSpec" name="specialization" placeholder="e.g. Academic advising, internships" maxlength="140" />
+              </div>
+              <div class="action-group">
+                <button type="submit" id="admMntSaveBtn" class="btn btn-primary btn-full"><span class="btn-label">Save Mentor</span></button>
+                <button type="button" id="admMntCancelEditBtn" class="btn btn-secondary hidden">Cancel</button>
+              </div>
+            </form>
+
+            <div class="admin-stack">
+              <article class="card">
+                <div class="modal-header">
+                  <h2 class="card-title">Mentor Directory</h2>
+                </div>
+                <div id="admMntList" class="campus-card-grid"></div>
+              </article>
+
+              <article class="card">
+                <div class="modal-header">
+                  <h2 class="card-title">Student Mentor Inquiries</h2>
+                </div>
+                <div id="admMntInquiriesList" class="profile-stack"></div>
+              </article>
+            </div>
+          </div>
+        </section>
+
         <!-- EXPORT (2-column layout) -->
         <section id="secExport" class="hidden admin-stack" aria-labelledby="exportHeading">
           <div class="cmd-page-head">
@@ -1078,6 +1870,14 @@
           <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#edit"></use></svg>
           <span>Edit</span>
         </button>
+        <button type="button" id="drawerPubResultBtn" class="btn btn-secondary btn-sm">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#award"></use></svg>
+          <span>Result</span>
+        </button>
+        <button type="button" id="drawerIssueFeeBtn" class="btn btn-secondary btn-sm">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#wallet"></use></svg>
+          <span>Issue Fee</span>
+        </button>
         <button type="button" id="drawerToggleStatusBtn" class="btn btn-secondary btn-sm">
           <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#shield"></use></svg>
           <span>Deactivate</span>
@@ -1086,6 +1886,21 @@
           <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#trash"></use></svg>
           <span>Delete</span>
         </button>
+      </div>
+
+      <div id="drawerSnapshotStrip" class="drawer-snapshot-strip">
+        <div class="drawer-snap-cell">
+          <span class="eyebrow">CGPA</span>
+          <strong id="drawerSnapCgpa">-</strong>
+        </div>
+        <div class="drawer-snap-cell">
+          <span class="eyebrow">Fee Due</span>
+          <strong id="drawerSnapFeeDue">-</strong>
+        </div>
+        <div class="drawer-snap-cell">
+          <span class="eyebrow">Events / Svcs</span>
+          <strong id="drawerSnapAct">-</strong>
+        </div>
       </div>
 
       <div id="drawerTabs" class="segmented" role="tablist" aria-label="Student drawer tabs">
@@ -1333,6 +2148,28 @@
           </div>
           <div class="field-error" data-error-for="password"></div>
         </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="facDept">Mentor Department</label>
+            <input type="text" id="facDept" name="department" list="departmentDatalist" placeholder="e.g. Computer Science" maxlength="100" />
+            <div class="field-error" data-error-for="department"></div>
+          </div>
+          <div class="form-group">
+            <label for="facDesig">Mentor Designation</label>
+            <input type="text" id="facDesig" name="designation" placeholder="e.g. Faculty Mentor" maxlength="80" />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="facRoom">Office Room (Optional)</label>
+            <input type="text" id="facRoom" name="officeRoom" placeholder="e.g. Block C · Room 210" maxlength="60" />
+          </div>
+          <div class="form-group">
+            <label for="facHours">Office Hours (Optional)</label>
+            <input type="text" id="facHours" name="officeHours" placeholder="Mon–Fri · 2–4 PM" maxlength="80" />
+          </div>
+        </div>
+        <p class="form-hint">Every created faculty member is automatically added as an active Student Mentor.</p>
         <div class="modal-footer">
           <button type="button" id="cancelCreateStudentModalBtn" class="btn btn-secondary">Cancel</button>
           <button type="submit" id="createStudentBtn" class="btn btn-primary"><span class="btn-label">Enroll Student</span></button>
@@ -1406,6 +2243,28 @@
           </div>
           <div class="field-error" data-error-for="password"></div>
         </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="facDept">Mentor Department</label>
+            <input type="text" id="facDept" name="department" list="departmentDatalist" placeholder="e.g. Computer Science" maxlength="100" />
+            <div class="field-error" data-error-for="department"></div>
+          </div>
+          <div class="form-group">
+            <label for="facDesig">Mentor Designation</label>
+            <input type="text" id="facDesig" name="designation" placeholder="e.g. Faculty Mentor" maxlength="80" />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="facRoom">Office Room (Optional)</label>
+            <input type="text" id="facRoom" name="officeRoom" placeholder="e.g. Block C · Room 210" maxlength="60" />
+          </div>
+          <div class="form-group">
+            <label for="facHours">Office Hours (Optional)</label>
+            <input type="text" id="facHours" name="officeHours" placeholder="Mon–Fri · 2–4 PM" maxlength="80" />
+          </div>
+        </div>
+        <p class="form-hint">Every created faculty member is automatically added as an active Student Mentor.</p>
         <div class="modal-footer">
           <button type="button" id="cancelFacultyModalBtn" class="btn btn-secondary">Cancel</button>
           <button type="submit" id="createFacultyBtn" class="btn btn-primary"><span class="btn-label">Create Faculty</span></button>
@@ -1524,13 +2383,37 @@
         <div class="cmd-shortcut-row"><span>Jump to Students</span><span class="kbd">g then s</span></div>
         <div class="cmd-shortcut-row"><span>Jump to Users</span><span class="kbd">g then u</span></div>
         <div class="cmd-shortcut-row"><span>Jump to Faculty</span><span class="kbd">g then f</span></div>
+        <div class="cmd-shortcut-row"><span>Jump to Results</span><span class="kbd">g then r</span></div>
+        <div class="cmd-shortcut-row"><span>Jump to Services</span><span class="kbd">g then v</span></div>
+        <div class="cmd-shortcut-row"><span>Jump to Fee &amp; Billing</span><span class="kbd">g then b</span></div>
+        <div class="cmd-shortcut-row"><span>Jump to Calendar</span><span class="kbd">g then k</span></div>
+        <div class="cmd-shortcut-row"><span>Jump to Events</span><span class="kbd">g then e</span></div>
+        <div class="cmd-shortcut-row"><span>Jump to Mentors</span><span class="kbd">g then m</span></div>
         <div class="cmd-shortcut-row"><span>Jump to Announcements</span><span class="kbd">g then a</span></div>
+        <div class="cmd-shortcut-row"><span>Jump to Partner Showcase</span><span class="kbd">g then h</span></div>
+        <div class="cmd-shortcut-row"><span>Jump to Campus Showcase</span><span class="kbd">g then c</span></div>
         <div class="cmd-shortcut-row"><span>Jump to Export CSV</span><span class="kbd">g then x</span></div>
         <div class="cmd-shortcut-row"><span>Jump to Security Log</span><span class="kbd">g then l</span></div>
         <div class="cmd-shortcut-row"><span>Jump to My Profile</span><span class="kbd">g then p</span></div>
         <div class="cmd-shortcut-row"><span>Step drawer prev / next</span><span class="kbd">&larr; / &rarr;</span></div>
         <div class="cmd-shortcut-row"><span>Show this dialog</span><span class="kbd">?</span></div>
       </div>
+    </div>
+  </div>
+
+  <!-- Event Attendees Modal -->
+  <div id="evtAttendeesBackdrop" class="backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="evtAttendeesTitle">
+    <div id="evtAttendeesModal" class="modal">
+      <div class="modal-header">
+        <div>
+          <h2 id="evtAttendeesTitle" class="card-title">Event Attendees</h2>
+          <p id="evtAttendeesSub" class="card-subtitle">-</p>
+        </div>
+        <button type="button" id="closeEvtAttendeesBtn" class="icon-btn" aria-label="Close modal">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#x"></use></svg>
+        </button>
+      </div>
+      <div id="evtAttendeesList" class="profile-stack"></div>
     </div>
   </div>
 

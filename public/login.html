@@ -34,22 +34,52 @@
       <span class="aurora-orb aurora-orb-sun"></span>
     </div>
 
-    <div class="aurora-stage">
-      <div class="aurora-mini-card aurora-left" aria-hidden="true">
-        <span class="tile tile-teal">
-          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#id-card"></use></svg>
-        </span>
-        <div>
-          <strong>Digital Campus ID</strong>
-          <span>Verified identity &amp; print layout</span>
+    <div class="login-split">
+      <section class="login-welcome" aria-label="About SIMS">
+        <span class="eyebrow">Student Information Management System</span>
+        <h1 class="login-display">Welcome to <span>SIMS</span></h1>
+        <p class="card-subtitle">
+          Secure, role-based student records portal for students, faculty advisors, and campus administrators.
+        </p>
+
+        <div class="login-highlights">
+          <div class="login-highlight-item">
+            <span class="tile tile-sm tile-teal" aria-hidden="true">
+              <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#id-card"></use></svg>
+            </span>
+            <div>
+              <strong>Digital Campus ID &amp; QR</strong>
+              <span>Scannable identity card &amp; print-ready pass</span>
+            </div>
+          </div>
+
+          <div class="login-highlight-item">
+            <span class="tile tile-sm tile-coral" aria-hidden="true">
+              <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#users"></use></svg>
+            </span>
+            <div>
+              <strong>Role-Based Portals</strong>
+              <span>Dedicated workspaces for Students, Faculty &amp; Admins</span>
+            </div>
+          </div>
+
+          <div class="login-highlight-item">
+            <span class="tile tile-sm tile-sky" aria-hidden="true">
+              <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#shield"></use></svg>
+            </span>
+            <div>
+              <strong>Live RBAC Guard</strong>
+              <span>bcrypt + HS256 JWT &amp; sign-in audit trail</span>
+            </div>
+          </div>
         </div>
-      </div>
+      </section>
 
       <section class="card auth-glass-card">
         <div class="auth-card-head">
           <span class="eyebrow">SIMS Portal Access</span>
-          <h1 class="hero-title">Sign In</h1>
-          <p class="card-subtitle">Secure, role-based student records portal &mdash; enter your credentials to continue.</p>
+          <h2 class="hero-title">Sign In</h2>
+          <p class="card-subtitle">Enter your college credentials to continue.</p>
         </div>
 
         <div id="loginSuccessBanner" class="alert alert-success hidden" role="status"></div>
@@ -70,7 +100,12 @@
           </div>
 
           <div class="form-group">
-            <label for="password">Password</label>
+            <div class="pw-label-row">
+              <label for="password">Password</label>
+              <button type="button" id="forgotPwBtn" class="inline-action-link" aria-expanded="false">
+                Forgot password?
+              </button>
+            </div>
             <div class="password-wrap">
               <input
                 type="password"
@@ -93,25 +128,22 @@
             <div class="field-error" data-error-for="password"></div>
           </div>
 
+          <div id="forgotPwBox" class="login-help-box hidden" role="note">
+            Password resets are managed by your Campus Administrator. Contact your SIMS Admin for credential assistance, or change your password anytime under Security once signed in.
+          </div>
+
           <button type="submit" id="loginSubmitBtn" class="btn btn-primary btn-full btn-lg">
             <span class="btn-label">Sign In</span>
           </button>
         </form>
 
-        <p class="form-hint section-gap">
-          New student? <a href="/register.html">Create a student account</a>
-        </p>
-      </section>
-
-      <div class="aurora-mini-card aurora-right" aria-hidden="true">
-        <span class="tile tile-coral">
-          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#shield"></use></svg>
-        </span>
-        <div>
-          <strong>Live RBAC Guard</strong>
-          <span>bcrypt + HS256 verified active</span>
+        <div class="login-card-foot">
+          <p class="form-hint">
+            New student? <a href="/register.html">Create a student account</a>
+          </p>
+          <span class="eyebrow">Secure Access</span>
         </div>
-      </div>
+      </section>
     </div>
   </main>
 

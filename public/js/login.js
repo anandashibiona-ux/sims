@@ -15,8 +15,17 @@ document.addEventListener('DOMContentLoaded', () => {
   const submitBtn = document.getElementById('loginSubmitBtn');
   const passwordInput = document.getElementById('password');
   const toggleBtn = document.getElementById('togglePasswordBtn');
+  const forgotPwBtn = document.getElementById('forgotPwBtn');
+  const forgotPwBox = document.getElementById('forgotPwBox');
 
   wirePasswordToggle(passwordInput, toggleBtn);
+
+  if (forgotPwBtn && forgotPwBox) {
+    forgotPwBtn.addEventListener('click', () => {
+      const hidden = forgotPwBox.classList.toggle('hidden');
+      forgotPwBtn.setAttribute('aria-expanded', String(!hidden));
+    });
+  }
 
   const params = new URLSearchParams(window.location.search);
   if (params.get('passwordChanged') === '1' && successBanner) {

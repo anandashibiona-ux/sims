@@ -55,9 +55,10 @@
         </button>
 
         <div class="menu-wrap">
-          <button type="button" id="userMenuBtn" class="btn btn-secondary btn-sm" aria-expanded="false" aria-label="Open account menu">
+          <button type="button" id="userMenuBtn" class="btn btn-secondary btn-sm user-menu-chip" aria-expanded="false" aria-label="Open account menu">
             <span id="headerAvatarWrap"></span>
             <span id="headerUserName" class="cmd-trigger-label">Account</span>
+            <svg class="icon icon-sm user-menu-chevron" aria-hidden="true"><use href="/assets/icons.svg#chevron-down"></use></svg>
           </button>
 
           <div id="userMenu" class="popover sm hidden" role="menu">
@@ -103,7 +104,12 @@
     <div id="dashboardApp" class="hidden">
       <!-- HOME VIEW -->
       <section id="viewHome" aria-labelledby="greetingHeading">
-        <div class="hero-banner">
+        <div id="homeHeroBanner" class="hero-banner">
+          <div id="homeHeroCoverLayer" class="hero-cover-layer" aria-hidden="true">
+            <div id="homeHeroSkylineWrap" class="cover-skyline-wrap"></div>
+            <img id="homeHeroCoverImg" class="profile-cover-photo hidden" alt="" />
+            <div class="cover-scrim hero-scrim"></div>
+          </div>
           <div class="hero-orb hero-orb-1" aria-hidden="true"></div>
           <div class="hero-orb hero-orb-2" aria-hidden="true"></div>
           <div class="hero-inner hero-flex">
@@ -135,15 +141,19 @@
             </div>
           </div>
 
-          <div class="glass-strip">
+          <div id="homeHeroStatsBar" class="glass-strip">
             <div class="glass-metric">
-              <div class="ring-wrap" aria-label="Profile completeness">
+              <div id="homeCompRingWrap" class="ring-wrap" aria-label="Profile completeness">
                 <svg class="ring-svg" viewBox="0 0 44 44" aria-hidden="true">
                   <circle class="ring-bg" cx="22" cy="22" r="18"></circle>
                   <circle id="completenessCircle" class="ring-fg" cx="22" cy="22" r="18"></circle>
                 </svg>
                 <span id="completenessPct" class="ring-text tabular">0%</span>
               </div>
+              <span id="homeCompleteBadge" class="badge badge-complete hidden">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#check"></use></svg>
+                <span>Profile complete</span>
+              </span>
               <div>
                 <div class="glass-metric-label">Profile Completeness</div>
                 <div id="completenessHint" class="glass-metric-val">Checking...</div>
@@ -185,13 +195,13 @@
             <svg class="icon mod-chevron" aria-hidden="true"><use href="/assets/icons.svg#chevron-right"></use></svg>
           </a>
 
-          <a href="#edit-profile" class="module-card">
+          <a href="#results" class="module-card">
             <span class="tile tile-coral">
-              <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#edit"></use></svg>
+              <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#award"></use></svg>
             </span>
             <div>
-              <div class="mod-title-row"><h3 class="mod-title">Edit Profile</h3></div>
-              <p class="mod-sub">Update name, phone, and address</p>
+              <div class="mod-title-row"><h3 class="mod-title">Results</h3></div>
+              <p class="mod-sub">Semester grades, GPA &amp; marksheets</p>
             </div>
             <svg class="icon mod-chevron" aria-hidden="true"><use href="/assets/icons.svg#chevron-right"></use></svg>
           </a>
@@ -203,6 +213,61 @@
             <div>
               <div class="mod-title-row"><h3 class="mod-title">Photo</h3></div>
               <p class="mod-sub">Upload or replace profile portrait</p>
+            </div>
+            <svg class="icon mod-chevron" aria-hidden="true"><use href="/assets/icons.svg#chevron-right"></use></svg>
+          </a>
+
+          <a href="#services" class="module-card">
+            <span class="tile tile-teal">
+              <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#clipboard"></use></svg>
+            </span>
+            <div>
+              <div class="mod-title-row"><h3 class="mod-title">Services</h3></div>
+              <p class="mod-sub">Certificates, transcripts &amp; requests</p>
+            </div>
+            <svg class="icon mod-chevron" aria-hidden="true"><use href="/assets/icons.svg#chevron-right"></use></svg>
+          </a>
+
+          <a href="#calendar" class="module-card">
+            <span class="tile tile-violet">
+              <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#calendar"></use></svg>
+            </span>
+            <div>
+              <div class="mod-title-row"><h3 class="mod-title">Calendar</h3></div>
+              <p class="mod-sub">Exam dates, holidays &amp; deadlines</p>
+            </div>
+            <svg class="icon mod-chevron" aria-hidden="true"><use href="/assets/icons.svg#chevron-right"></use></svg>
+          </a>
+
+          <a href="#events" class="module-card">
+            <span class="tile tile-sun">
+              <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#ticket"></use></svg>
+            </span>
+            <div>
+              <div class="mod-title-row"><h3 class="mod-title">Events</h3></div>
+              <p class="mod-sub">Register for campus workshops &amp; fests</p>
+            </div>
+            <svg class="icon mod-chevron" aria-hidden="true"><use href="/assets/icons.svg#chevron-right"></use></svg>
+          </a>
+
+          <a href="#mentors" class="module-card">
+            <span class="tile tile-sky">
+              <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#message-circle"></use></svg>
+            </span>
+            <div>
+              <div class="mod-title-row"><h3 class="mod-title">Contact Mentors</h3></div>
+              <p class="mod-sub">Faculty advisors &amp; guidance messages</p>
+            </div>
+            <svg class="icon mod-chevron" aria-hidden="true"><use href="/assets/icons.svg#chevron-right"></use></svg>
+          </a>
+
+          <a href="#fee" class="module-card">
+            <span class="tile tile-lime">
+              <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#wallet"></use></svg>
+            </span>
+            <div>
+              <div class="mod-title-row"><h3 class="mod-title">Fee</h3></div>
+              <p class="mod-sub">Tuition invoices, payments &amp; receipts</p>
             </div>
             <svg class="icon mod-chevron" aria-hidden="true"><use href="/assets/icons.svg#chevron-right"></use></svg>
           </a>
@@ -221,7 +286,7 @@
             <svg class="icon mod-chevron" aria-hidden="true"><use href="/assets/icons.svg#chevron-right"></use></svg>
           </a>
 
-          <a href="#activity" class="module-card">
+          <a href="#activity" class="module-card module-card-half">
             <span class="tile tile-violet">
               <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#activity"></use></svg>
             </span>
@@ -232,7 +297,7 @@
             <svg class="icon mod-chevron" aria-hidden="true"><use href="/assets/icons.svg#chevron-right"></use></svg>
           </a>
 
-          <a href="#security" class="module-card">
+          <a href="#security" class="module-card module-card-half module-card-tablet-wide">
             <span class="tile tile-lime">
               <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#shield"></use></svg>
             </span>
@@ -276,15 +341,26 @@
             </div>
           </a>
         </div>
+
+        <section id="showcaseSection" class="showcase-card hidden" aria-labelledby="showcaseHeading">
+          <div class="showcase-head">
+            <div>
+              <span class="eyebrow">Verified Campus Drives</span>
+              <h2 id="showcaseHeading" class="showcase-title">Campus Hiring &amp; Partner Network</h2>
+              <p id="showcaseSubtitle" class="showcase-sub">Leading recruiters and technology partners hiring across SIMS campus drives</p>
+            </div>
+          </div>
+          <div id="showcaseMarquee" class="marquee-viewport"></div>
+        </section>
       </section>
 
       <!-- SUB-VIEW SHELL -->
       <section id="viewSubShell" class="hidden">
         <div class="subview-bar">
           <div class="subview-left">
-            <button type="button" id="subviewBackBtn" class="btn btn-secondary btn-sm">
+            <button type="button" id="subviewBackBtn" class="btn btn-ghost btn-sm">
               <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#arrow-left"></use></svg>
-              <span>Back</span>
+              <span>Back to Dashboard</span>
             </button>
             <span id="subviewTile" class="tile tile-teal">
               <svg id="subviewTileIcon" class="icon" aria-hidden="true"><use href="/assets/icons.svg#user"></use></svg>
@@ -297,11 +373,65 @@
           <span id="subviewStatusPill" class="badge badge-active">Active</span>
         </div>
 
+        <nav id="subviewNavRail" class="subview-rail" aria-label="Module quick switch">
+          <button type="button" class="subview-pill" data-subroute="basic-details">Profile</button>
+          <button type="button" class="subview-pill" data-subroute="results">Results</button>
+          <button type="button" class="subview-pill" data-subroute="services">Services</button>
+          <button type="button" class="subview-pill" data-subroute="calendar">Calendar</button>
+          <button type="button" class="subview-pill" data-subroute="events">Events</button>
+          <button type="button" class="subview-pill" data-subroute="mentors">Mentors</button>
+          <button type="button" class="subview-pill" data-subroute="fee">Fee</button>
+          <button type="button" class="subview-pill" data-subroute="photo">Photo</button>
+          <button type="button" class="subview-pill" data-subroute="announcements">Notices</button>
+          <button type="button" class="subview-pill" data-subroute="activity">Activity</button>
+          <button type="button" class="subview-pill" data-subroute="security">Security</button>
+          <button type="button" class="subview-pill" data-subroute="id-card">Digital ID</button>
+        </nav>
+
         <!-- Cover Header (shared by Basic Details, Edit Profile, Photo) -->
         <div id="profileCoverCard" class="profile-cover-card hidden">
-          <div class="profile-cover">
-            <div class="hero-orb hero-orb-1" aria-hidden="true"></div>
-            <div class="hero-orb hero-orb-2" aria-hidden="true"></div>
+          <div id="profileCoverBanner" class="profile-cover">
+            <div id="profileCoverSkylineWrap" class="cover-skyline-wrap" aria-hidden="true">
+              <svg id="campusSkylineSvgTemplate" class="cover-skyline-svg" viewBox="0 0 1200 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <defs>
+                  <linearGradient id="simsSkyGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#062927" />
+                    <stop offset="55%" stop-color="#0f766e" />
+                    <stop offset="100%" stop-color="#14b8a6" />
+                  </linearGradient>
+                  <linearGradient id="simsGlowGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#5eead4" stop-opacity="0.32" />
+                    <stop offset="100%" stop-color="#0f766e" stop-opacity="0" />
+                  </linearGradient>
+                </defs>
+                <rect width="1200" height="320" fill="url(#simsSkyGrad)" />
+                <circle cx="960" cy="78" r="92" fill="url(#simsGlowGrad)" />
+                <path d="M0 240 Q260 190 540 232 T1200 218 L1200 320 L0 320 Z" fill="#094440" opacity="0.58" />
+                <g fill="#073734" opacity="0.88">
+                  <rect x="64" y="152" width="120" height="168" rx="4" />
+                  <rect x="198" y="120" width="160" height="200" rx="4" />
+                  <rect x="378" y="164" width="110" height="156" rx="4" />
+                  <rect x="520" y="96" width="210" height="224" rx="6" />
+                  <path d="M565 96 Q625 50 685 96 Z" />
+                  <rect x="748" y="142" width="150" height="178" rx="4" />
+                  <rect x="916" y="114" width="176" height="206" rx="4" />
+                </g>
+                <g fill="#5eead4" opacity="0.28">
+                  <rect x="218" y="142" width="24" height="14" rx="2" /><rect x="256" y="142" width="24" height="14" rx="2" /><rect x="294" y="142" width="24" height="14" rx="2" />
+                  <rect x="218" y="170" width="24" height="14" rx="2" /><rect x="256" y="170" width="24" height="14" rx="2" /><rect x="294" y="170" width="24" height="14" rx="2" />
+                  <rect x="546" y="126" width="32" height="18" rx="2" /><rect x="594" y="126" width="32" height="18" rx="2" /><rect x="642" y="126" width="32" height="18" rx="2" />
+                  <rect x="546" y="160" width="32" height="18" rx="2" /><rect x="594" y="160" width="32" height="18" rx="2" /><rect x="642" y="160" width="32" height="18" rx="2" />
+                  <rect x="942" y="138" width="26" height="16" rx="2" /><rect x="984" y="138" width="26" height="16" rx="2" /><rect x="1026" y="138" width="26" height="16" rx="2" />
+                </g>
+                <path d="M0 278 Q340 244 700 276 T1200 264 L1200 320 L0 320 Z" fill="#052624" opacity="0.82" />
+              </svg>
+            </div>
+            <div id="profileCoverSkeleton" class="cover-skeleton hidden" aria-hidden="true"></div>
+            <img id="profileCoverImg" class="profile-cover-photo hidden" alt="Campus cover photo" />
+            <div class="cover-scrim" aria-hidden="true"></div>
+            <button type="button" id="changeCoverBtn" class="cover-change-btn" aria-label="Change cover" title="Change cover">
+              <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#pencil"></use></svg>
+            </button>
           </div>
 
           <div class="profile-cover-body">
@@ -548,13 +678,17 @@
                   <h2 class="card-title">Profile Completeness</h2>
                   <p id="sideCompHint" class="card-subtitle">Checking...</p>
                 </div>
-                <div class="ring-wrap ring-surface">
+                <div id="sideCompRingWrap" class="ring-wrap ring-surface">
                   <svg class="ring-svg" viewBox="0 0 44 44" aria-hidden="true">
                     <circle class="ring-bg" cx="22" cy="22" r="18"></circle>
                     <circle id="sideCompCircle" class="ring-fg" cx="22" cy="22" r="18"></circle>
                   </svg>
                   <span id="sideCompPct" class="ring-text tabular">0%</span>
                 </div>
+                <span id="sideCompleteBadge" class="badge badge-complete hidden">
+                  <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#check"></use></svg>
+                  <span>Profile complete</span>
+                </span>
               </div>
               <ul id="compChecklist" class="checklist"></ul>
             </article>
@@ -795,9 +929,370 @@
             </div>
           </div>
         </article>
+
+        <!-- 8. Academic Results -->
+        <article id="panelResults" class="hidden card">
+          <div class="campus-kpi-strip">
+            <div class="campus-kpi-box">
+              <span class="eyebrow">Cumulative GPA</span>
+              <strong id="resCgpaVal">0.00</strong>
+            </div>
+            <div class="campus-kpi-box">
+              <span class="eyebrow">Subjects Passed</span>
+              <strong id="resPassedVal">0 / 0</strong>
+            </div>
+            <div class="campus-kpi-box">
+              <span class="eyebrow">Credits Earned</span>
+              <strong id="resCreditsVal">0</strong>
+            </div>
+            <div class="campus-kpi-box">
+              <span class="eyebrow">Semesters Published</span>
+              <strong id="resSemsVal">0</strong>
+            </div>
+          </div>
+
+          <div class="modal-header">
+            <div>
+              <h2 class="card-title">Examination Marksheets</h2>
+              <p class="card-subtitle">Official subject-wise grades published by SIMS administration</p>
+            </div>
+            <div class="action-group">
+              <label for="resSemesterFilter" class="sr-only">Filter by semester</label>
+              <select id="resSemesterFilter">
+                <option value="">All Semesters</option>
+              </select>
+              <button type="button" id="resRefreshBtn" class="btn btn-secondary btn-sm">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#refresh"></use></svg>
+                <span>Refresh</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Semester</th>
+                  <th>Code</th>
+                  <th>Subject</th>
+                  <th>Credits</th>
+                  <th>Marks</th>
+                  <th>Grade</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="stuResultsBody"></tbody>
+            </table>
+          </div>
+        </article>
+
+        <!-- 9. Campus Services -->
+        <article id="panelServices" class="hidden card">
+          <div class="campus-split-layout">
+            <form id="stuServiceForm" class="campus-item-card" novalidate>
+              <div>
+                <h2 class="card-title">New Service Request</h2>
+                <p class="card-subtitle">Apply for certificates, transcripts, or campus passes</p>
+              </div>
+              <div class="form-group">
+                <label for="svcCategory">Service Type</label>
+                <select id="svcCategory" name="category" required>
+                  <option value="Bonafide Certificate">Bonafide Certificate</option>
+                  <option value="Official Transcript">Official Transcript</option>
+                  <option value="ID Card Reissue">ID Card Reissue</option>
+                  <option value="Fee Clearance Letter">Fee Clearance Letter</option>
+                  <option value="Hostel / Transport Pass">Hostel / Transport Pass</option>
+                  <option value="Other">Other</option>
+                </select>
+                <div class="field-error" data-error-for="category"></div>
+              </div>
+              <div class="form-group">
+                <label for="svcSubject">Subject / Purpose</label>
+                <input type="text" id="svcSubject" name="subject" maxlength="120" placeholder="e.g. Bonafide for internship verification" required />
+                <div class="field-error" data-error-for="subject"></div>
+              </div>
+              <div class="form-group">
+                <label for="svcPriority">Priority</label>
+                <select id="svcPriority" name="priority">
+                  <option value="normal">Normal</option>
+                  <option value="urgent">Urgent</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="svcDetails">Details</label>
+                <textarea id="svcDetails" name="details" maxlength="600" placeholder="Specify addressee, delivery note, or deadline..." required></textarea>
+                <div class="field-error" data-error-for="details"></div>
+              </div>
+              <button type="submit" id="svcSubmitBtn" class="btn btn-primary btn-full">
+                <span class="btn-label">Submit Request</span>
+              </button>
+            </form>
+
+            <div>
+              <div class="modal-header">
+                <div>
+                  <h2 class="card-title">My Requests</h2>
+                  <p class="card-subtitle">Track approval status and administrative notes</p>
+                </div>
+                <button type="button" id="svcRefreshBtn" class="btn btn-secondary btn-sm">
+                  <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#refresh"></use></svg>
+                  <span>Refresh</span>
+                </button>
+              </div>
+              <div id="stuServicesList" class="profile-stack"></div>
+            </div>
+          </div>
+        </article>
+
+        <!-- 10. Academic & Campus Calendar -->
+        <article id="panelCalendar" class="hidden card">
+          <div class="cal-layout">
+            <div>
+              <div class="cal-toolbar">
+                <div class="action-group">
+                  <button type="button" id="calPrevMonthBtn" class="icon-btn" aria-label="Previous month">
+                    <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#arrow-left"></use></svg>
+                  </button>
+                  <strong id="calMonthTitle" class="card-title">-</strong>
+                  <button type="button" id="calNextMonthBtn" class="icon-btn" aria-label="Next month">
+                    <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#chevron-right"></use></svg>
+                  </button>
+                </div>
+                <div class="action-group">
+                  <button type="button" id="calTodayBtn" class="btn btn-secondary btn-sm">Today</button>
+                  <label for="calCatFilter" class="sr-only">Filter category</label>
+                  <select id="calCatFilter">
+                    <option value="">All Categories</option>
+                    <option value="academic">Academic</option>
+                    <option value="exam">Exams</option>
+                    <option value="holiday">Holidays</option>
+                    <option value="deadline">Deadlines</option>
+                    <option value="event">Events</option>
+                  </select>
+                </div>
+              </div>
+              <div class="cal-weekdays" aria-hidden="true">
+                <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+              </div>
+              <div id="calDaysGrid" class="cal-days-grid"></div>
+            </div>
+
+            <div>
+              <div class="modal-header">
+                <div>
+                  <h2 id="calAgendaTitle" class="card-title">Monthly Schedule</h2>
+                  <p id="calAgendaSub" class="card-subtitle">Select any date to inspect scheduled items</p>
+                </div>
+                <button type="button" id="calShowMonthBtn" class="btn btn-ghost btn-sm hidden">All Month</button>
+              </div>
+              <div id="calAgendaList" class="profile-stack"></div>
+            </div>
+          </div>
+        </article>
+
+        <!-- 11. Campus Events & Registrations -->
+        <article id="panelEvents" class="hidden card">
+          <div class="modal-header">
+            <div>
+              <h2 class="card-title">Campus Events</h2>
+              <p class="card-subtitle">Browse upcoming workshops, tech fests, and career drives to reserve a seat</p>
+            </div>
+            <div class="action-group">
+              <div id="evtFilterTabs" class="segmented" role="tablist" aria-label="Filter events">
+                <button type="button" class="seg-btn active" data-evfilter="all" role="tab" aria-selected="true">All Events</button>
+                <button type="button" class="seg-btn" data-evfilter="registered" role="tab" aria-selected="false">Registered</button>
+              </div>
+              <button type="button" id="evtRefreshBtn" class="btn btn-secondary btn-sm">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#refresh"></use></svg>
+                <span>Refresh</span>
+              </button>
+            </div>
+          </div>
+          <div id="stuEventsGrid" class="campus-card-grid"></div>
+        </article>
+
+        <!-- 12. Contact Mentors -->
+        <article id="panelMentors" class="hidden card">
+          <div class="campus-split-layout">
+            <form id="stuMentorForm" class="campus-item-card" novalidate>
+              <div>
+                <h2 class="card-title">Message a Mentor</h2>
+                <p class="card-subtitle">Reach out to your faculty advisor or department mentor</p>
+              </div>
+              <div class="form-group">
+                <label for="mntSelect">Mentor</label>
+                <select id="mntSelect" name="mentorId" required>
+                  <option value="">Select mentor...</option>
+                </select>
+                <div class="field-error" data-error-for="mentorId"></div>
+              </div>
+              <div class="form-group">
+                <label for="mntSubject">Subject</label>
+                <input type="text" id="mntSubject" name="subject" maxlength="120" placeholder="e.g. Project guidance or course advice" required />
+                <div class="field-error" data-error-for="subject"></div>
+              </div>
+              <div class="form-group">
+                <label for="mntMessage">Message</label>
+                <textarea id="mntMessage" name="message" maxlength="800" placeholder="Share context, questions, or preferred meeting slots..." required></textarea>
+                <div class="field-error" data-error-for="message"></div>
+              </div>
+              <button type="submit" id="mntSendBtn" class="btn btn-primary btn-full">
+                <span class="btn-label">Send Message</span>
+              </button>
+            </form>
+
+            <div class="admin-stack">
+              <div>
+                <div class="modal-header">
+                  <h2 class="card-title">Faculty Mentors Directory</h2>
+                  <button type="button" id="mntRefreshBtn" class="btn btn-secondary btn-sm">
+                    <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#refresh"></use></svg>
+                    <span>Refresh</span>
+                  </button>
+                </div>
+                <div id="stuMentorDirectory" class="campus-card-grid"></div>
+              </div>
+
+              <div>
+                <h3 class="card-title">My Mentor Messages</h3>
+                <p class="card-subtitle">Conversation log and mentor replies</p>
+                <div id="stuMentorInquiries" class="profile-stack section-gap"></div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- 13. Fee & Payments -->
+        <article id="panelFee" class="hidden card">
+          <div class="campus-kpi-strip">
+            <div class="campus-kpi-box">
+              <span class="eyebrow">Total Billed</span>
+              <strong id="feeTotalVal">-</strong>
+            </div>
+            <div class="campus-kpi-box">
+              <span class="eyebrow">Total Paid</span>
+              <strong id="feePaidVal">-</strong>
+            </div>
+            <div class="campus-kpi-box">
+              <span class="eyebrow">Balance Due</span>
+              <strong id="feeDueVal">-</strong>
+            </div>
+            <div class="campus-kpi-box">
+              <span class="eyebrow">Invoices</span>
+              <strong id="feeCountVal">0</strong>
+            </div>
+          </div>
+
+          <div class="modal-header">
+            <div>
+              <h2 class="card-title">Fee Ledger &amp; Receipts</h2>
+              <p class="card-subtitle">View dues, submit payment references, or print verified receipts</p>
+            </div>
+            <div class="action-group">
+              <label for="feeStatusFilter" class="sr-only">Filter fee status</label>
+              <select id="feeStatusFilter">
+                <option value="">All Statuses</option>
+                <option value="pending">Pending</option>
+                <option value="submitted">Submitted</option>
+                <option value="paid">Paid</option>
+                <option value="overdue">Overdue</option>
+              </select>
+              <button type="button" id="feeRefreshBtn" class="btn btn-secondary btn-sm">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#refresh"></use></svg>
+                <span>Refresh</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="stuFeeList" class="profile-stack"></div>
+        </article>
       </section>
     </div>
   </main>
+
+  <!-- Submit Fee Payment Modal -->
+  <div id="feePayBackdrop" class="backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="feePayTitle">
+    <div id="feePayModal" class="modal">
+      <div class="modal-header">
+        <div>
+          <h2 id="feePayTitle" class="card-title">Submit Fee Payment Reference</h2>
+          <p id="feePaySub" class="card-subtitle">-</p>
+        </div>
+        <button type="button" id="closeFeePayBtn" class="icon-btn" aria-label="Close modal">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#x"></use></svg>
+        </button>
+      </div>
+      <form id="feePayForm" novalidate>
+        <div class="form-group">
+          <label for="feePayMode">Payment Mode</label>
+          <select id="feePayMode" name="paymentMode" required>
+            <option value="UPI">UPI</option>
+            <option value="NetBanking">NetBanking</option>
+            <option value="Card">Card</option>
+            <option value="Bank Challan">Bank Challan</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="feePayRef">Transaction / UTR / Challan ID</label>
+          <input type="text" id="feePayRef" name="paymentRef" maxlength="80" placeholder="e.g. UTR4092817291" required />
+          <div class="field-error" data-error-for="paymentRef"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="cancelFeePayBtn" class="btn btn-secondary">Cancel</button>
+          <button type="submit" id="confirmFeePayBtn" class="btn btn-primary"><span class="btn-label">Submit Reference</span></button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Fee Receipt Modal -->
+  <div id="feeReceiptBackdrop" class="backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="feeReceiptTitle">
+    <div id="feeReceiptModal" class="modal">
+      <div class="modal-header">
+        <div>
+          <h2 id="feeReceiptTitle" class="card-title">Official SIMS Fee Receipt</h2>
+          <p class="card-subtitle">Verified institutional fee acknowledgment</p>
+        </div>
+        <button type="button" id="closeFeeReceiptBtn" class="icon-btn" aria-label="Close receipt">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#x"></use></svg>
+        </button>
+      </div>
+      <div id="feeReceiptBody" class="fee-receipt-box"></div>
+      <div class="modal-footer">
+        <button type="button" id="dismissFeeReceiptBtn" class="btn btn-primary">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Choose Your Cover Modal -->
+  <div id="coverPickerBackdrop" class="backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="coverPickerTitle">
+    <div id="coverPickerModal" class="modal cover-picker-modal">
+      <div class="modal-header">
+        <div>
+          <h2 id="coverPickerTitle" class="card-title">Choose your cover</h2>
+          <p class="card-subtitle">Select an official campus backdrop for your profile header</p>
+        </div>
+        <button type="button" id="closeCoverModalBtn" class="icon-btn" aria-label="Close cover picker">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#x"></use></svg>
+        </button>
+      </div>
+
+      <div id="coverPreviewStage" class="cover-preview-stage">
+        <div id="coverPreviewSkylineWrap" class="cover-skyline-wrap" aria-hidden="true"></div>
+        <img id="coverPreviewImg" class="profile-cover-photo hidden" alt="Selected cover preview" />
+        <div class="cover-scrim" aria-hidden="true"></div>
+        <span id="coverPreviewLabel" class="cover-preview-caption">Default &middot; Campus Skyline</span>
+      </div>
+
+      <p id="coverEmptyMsg" class="card-subtitle hidden section-gap">No campus photos yet. Your admin will add some soon.</p>
+      <div id="coverRadioGrid" class="cover-radio-grid section-gap" role="radiogroup" aria-label="Available cover photos"></div>
+
+      <div class="modal-footer">
+        <button type="button" id="cancelCoverBtn" class="btn btn-secondary">Cancel</button>
+        <button type="button" id="applyCoverBtn" class="btn btn-primary"><span class="btn-label">Apply</span></button>
+      </div>
+    </div>
+  </div>
 
   <!-- Unsaved Changes Dialog -->
   <div id="unsavedBackdrop" class="backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="unsavedTitle">

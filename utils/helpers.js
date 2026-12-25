@@ -283,6 +283,7 @@ module.exports = {
   EMAIL_REGEX,
   isPlainObject,
   escapeRegex,
+  validateStringField,
   validateName,
   validateEmail,
   validatePassword,

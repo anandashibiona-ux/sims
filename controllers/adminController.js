@@ -4,22 +4,31 @@ const Student = require('../models/Student');
 const StudentPhoto = require('../models/StudentPhoto');
 const LoginActivity = require('../models/LoginActivity');
 const Announcement = require('../models/Announcement');
+const Result = require('../models/Result');
+const ServiceRequest = require('../models/ServiceRequest');
+const CampusEvent = require('../models/CampusEvent');
+const Mentor = require('../models/Mentor');
+const MentorInquiry = require('../models/MentorInquiry');
+const FeeRecord = require('../models/FeeRecord');
 const asyncHandler = require('../utils/asyncHandler');
 const {
   isPlainObject,
   escapeRegex,
+  validateStringField,
   validateName,
   validateEmail,
   validatePassword,
+  validateDepartment,
   parsePagination,
   runWithTransactionFallback,
   validateStudentCreatePayload,
   createStudentAccount,
 } = require('../utils/helpers');
 const { buildStudentQueryPipeline, formatStudentResponse } = require('./studentController');
+const { cleanupStudentCampusData, syncFacultyMentorForUser, syncAllFacultyMentors } = require('./campusController');
 const { createCursorReadable, createCsvTransformStream } = require('../utils/csvStream');
 
-const FACULTY_ALLOWED_FIELDS = new Set(['name', 'email', 'password']);
+const FACULTY_ALLOWED_FIELDS = new Set(['name', 'email', 'password', 'department', 'designation', 'officeRoom', 'officeHours', 'specialization']);
 const ALLOWED_ROLES_FILTER = new Set(['admin', 'faculty', 'student']);
 const ASSIGNABLE_ROLES = new Set(['faculty', 'student']);
 
@@ -184,6 +193,33 @@ const createFaculty = asyncHandler(async (req, res) => {
   const passwordCheck = validatePassword(req.body.password);
   if (passwordCheck.error) errors.password = passwordCheck.error;
 
+  const mentorOverrides = {};
+  if (req.body.department !== undefined && req.body.department !== '') {
+    const dp = validateDepartment(req.body.department);
+    if (dp.error) errors.department = dp.error;
+    else mentorOverrides.department = dp.value;
+  }
+  if (req.body.designation !== undefined && req.body.designation !== '') {
+    const dsg = validateStringField(req.body.designation, 'Designation', 1, 80);
+    if (dsg.error) errors.designation = dsg.error;
+    else mentorOverrides.designation = dsg.value;
+  }
+  if (req.body.officeRoom !== undefined && req.body.officeRoom !== '') {
+    const or = validateStringField(req.body.officeRoom, 'Office room', 1, 60);
+    if (or.error) errors.officeRoom = or.error;
+    else mentorOverrides.officeRoom = or.value;
+  }
+  if (req.body.officeHours !== undefined && req.body.officeHours !== '') {
+    const oh = validateStringField(req.body.officeHours, 'Office hours', 1, 80);
+    if (oh.error) errors.officeHours = oh.error;
+    else mentorOverrides.officeHours = oh.value;
+  }
+  if (req.body.specialization !== undefined && req.body.specialization !== '') {
+    const sp = validateStringField(req.body.specialization, 'Specialization', 1, 140);
+    if (sp.error) errors.specialization = sp.error;
+    else mentorOverrides.specialization = sp.value;
+  }
+
   if (Object.keys(errors).length > 0) {
     return res.status(400).json({ success: false, message: 'Validation failed', errors });
   }
@@ -204,6 +240,8 @@ const createFaculty = asyncHandler(async (req, res) => {
     role: 'faculty',
     isActive: true,
   });
+
+  await syncFacultyMentorForUser(faculty, mentorOverrides);
 
   return res.status(201).json({
     success: true,
@@ -268,6 +306,12 @@ const updateUserRole = asyncHandler(async (req, res) => {
   targetUser.role = newRole;
   await targetUser.save();
 
+  if (newRole === 'faculty') {
+    await syncFacultyMentorForUser(targetUser, { isActive: Boolean(targetUser.isActive) });
+  } else {
+    await Mentor.updateMany({ user: targetUser._id }, { $set: { isActive: false } });
+  }
+
   return res.status(200).json({
     success: true,
     message: 'User role updated successfully',
@@ -312,6 +356,10 @@ const updateUserStatus = asyncHandler(async (req, res) => {
   const targetUser = await loadEditableNonAdminUser(id, req.user._id, 'status');
   targetUser.isActive = req.body.isActive;
   await targetUser.save();
+
+  if (targetUser.role === 'faculty') {
+    await syncFacultyMentorForUser(targetUser, { isActive: targetUser.isActive });
+  }
 
   return res.status(200).json({
     success: true,
@@ -389,7 +437,18 @@ const getAdminStats = asyncHandler(async (req, res) => {
   utcStart14.setUTCHours(0, 0, 0, 0);
   utcStart14.setUTCDate(utcStart14.getUTCDate() - 13);
 
-  const [studentStatsArr, userStatsArr, failedLogins24h, totalAnnouncements] = await Promise.all([
+  const [
+    studentStatsArr,
+    userStatsArr,
+    failedLogins24h,
+    totalAnnouncements,
+    pendingServices,
+    feeAggArr,
+    openInquiries,
+    upcomingEvents,
+    publishedResults,
+    activeMentors,
+  ] = await Promise.all([
     Student.aggregate([
       { $lookup: { from: 'users', localField: 'user', foreignField: '_id', as: 'userDoc' } },
       { $unwind: '$userDoc' },
@@ -473,7 +532,25 @@ const getAdminStats = asyncHandler(async (req, res) => {
     ]),
     LoginActivity.countDocuments({ status: 'failed', loginTime: { $gte: oneDayAgo } }),
     Announcement.countDocuments({}),
+    ServiceRequest.countDocuments({ status: { $in: ['pending', 'in_review'] } }),
+    FeeRecord.aggregate([
+      {
+        $group: {
+          _id: null,
+          submittedFees: { $sum: { $cond: [{ $eq: ['$status', 'submitted'] }, 1, 0] } },
+          overdueFees: { $sum: { $cond: [{ $eq: ['$status', 'overdue'] }, 1, 0] } },
+          balanceDueTotal: { $sum: { $cond: [{ $ne: ['$status', 'paid'] }, '$amount', 0] } },
+          collectedTotal: { $sum: { $cond: [{ $eq: ['$status', 'paid'] }, '$amount', 0] } },
+        },
+      },
+    ]),
+    MentorInquiry.countDocuments({ status: 'open' }),
+    CampusEvent.countDocuments({ isOpen: true }),
+    Result.countDocuments({}),
+    syncAllFacultyMentors().then(() => Mentor.countDocuments({ isActive: true })),
   ]);
+
+  const feeSummary = feeAggArr[0] || {};
 
   const sf = studentStatsArr[0] || {};
   const uf = userStatsArr[0] || {};
@@ -526,6 +603,17 @@ const getAdminStats = asyncHandler(async (req, res) => {
       departments,
       failedLogins24h,
       totalAnnouncements,
+      operationsSummary: {
+        pendingServices,
+        submittedFees: feeSummary.submittedFees || 0,
+        overdueFees: feeSummary.overdueFees || 0,
+        balanceDueTotal: feeSummary.balanceDueTotal || 0,
+        collectedTotal: feeSummary.collectedTotal || 0,
+        openInquiries,
+        upcomingEvents,
+        activeMentors,
+        publishedResults,
+      },
     },
   });
 });
@@ -770,6 +858,7 @@ const bulkDeleteStudents = asyncHandler(async (req, res) => {
   if (deletableStudentIds.length > 0) {
     const runDelete = async (session) => {
       await Promise.all([
+        cleanupStudentCampusData(deletableStudentIds, session),
         StudentPhoto.deleteMany({ student: { $in: deletableStudentIds } }, { session }),
         Student.deleteMany({ _id: { $in: deletableStudentIds } }, { session }),
         User.deleteMany({ _id: { $in: deletableUserIds } }, { session }),

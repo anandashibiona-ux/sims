@@ -2742,6 +2742,1988 @@
               ]
             }
           }
+        },
+        {
+          "name": "50 - Student Reads Partner Showcase (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test('Showcase has items array and enabled flag', () => {",
+                  "  pm.expect(d.enabled).to.eql(true);",
+                  "  pm.expect(d.items).to.be.an('array').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/showcase/partners",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "showcase",
+                "partners"
+              ]
+            }
+          }
+        },
+        {
+          "name": "51 - Student Denied on Admin Showcase Update (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"heading\":\"Student Tamper\"}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/showcase",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "showcase"
+              ]
+            }
+          }
+        },
+        {
+          "name": "52 - Faculty Denied on Admin Showcase Update (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{facultyToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"heading\":\"Faculty Tamper\"}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/showcase",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "showcase"
+              ]
+            }
+          }
+        },
+        {
+          "name": "53 - Admin Updates Partner Showcase (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test('Heading and items saved cleanly', () => {",
+                  "  pm.expect(d.heading).to.eql('Campus Partner Network');",
+                  "  pm.expect(d.speedSec).to.eql(18);",
+                  "  pm.expect(d.items).to.have.lengthOf(2);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"enabled\":true,\"heading\":\"Campus Partner Network\",\"subheading\":\"Verified Hiring Partners\",\"speedSec\":18,\"items\":[{\"name\":\"Google\",\"category\":\"Cloud\",\"accent\":\"sky\"},{\"name\":\"Microsoft\",\"category\":\"Platform\",\"accent\":\"teal\"}]}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/showcase",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "showcase"
+              ]
+            }
+          }
+        },
+        {
+          "name": "54 - Student Sees Updated Showcase (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test('Student reads updated showcase from DB', () => {",
+                  "  pm.expect(d.heading).to.eql('Campus Partner Network');",
+                  "  pm.expect(d.items).to.have.lengthOf(2);",
+                  "  pm.expect(d.items[0].name).to.eql('Google');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/showcase/partners",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "showcase",
+                "partners"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. Campus Showcase & Student Cover",
+      "item": [
+        {
+          "name": "55 - Admin Uploads 2 Campus Showcase Images (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', () => pm.response.to.have.status(201));",
+                  "const items = pm.response.json().data.items;",
+                  "pm.test('2 showcase images created without exposing filePath', () => {",
+                  "  pm.expect(items).to.have.lengthOf(2);",
+                  "  pm.expect(items[0]).to.not.have.property('filePath');",
+                  "  pm.collectionVariables.set('campusImg1Id', items[0].id);",
+                  "  pm.collectionVariables.set('campusImg2Id', items[1].id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "images",
+                  "type": "file",
+                  "src": ""
+                },
+                {
+                  "key": "images",
+                  "type": "file",
+                  "src": ""
+                },
+                {
+                  "key": "titles",
+                  "type": "text",
+                  "value": "[\"Main Quad Lawn\",\"Engineering Block\"]"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/showcase",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "showcase"
+              ]
+            }
+          }
+        },
+        {
+          "name": "56 - Student Upload Rejected (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "images",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/showcase",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "showcase"
+              ]
+            }
+          }
+        },
+        {
+          "name": "57 - Wrong File Type Rejected (415)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 415', () => pm.response.to.have.status(415));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "images",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/showcase",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "showcase"
+              ]
+            }
+          }
+        },
+        {
+          "name": "58 - File Over 5 MB Rejected (413)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 413', () => pm.response.to.have.status(413));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "images",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/showcase",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "showcase"
+              ]
+            }
+          }
+        },
+        {
+          "name": "59a - Upload 10 More Images to Reach 12 Cap (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('10 additional images saved cleanly', () => pm.expect(pm.response.json().data.items).to.have.lengthOf(10));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "images",
+                  "type": "file",
+                  "src": ""
+                },
+                {
+                  "key": "images",
+                  "type": "file",
+                  "src": ""
+                },
+                {
+                  "key": "images",
+                  "type": "file",
+                  "src": ""
+                },
+                {
+                  "key": "images",
+                  "type": "file",
+                  "src": ""
+                },
+                {
+                  "key": "images",
+                  "type": "file",
+                  "src": ""
+                },
+                {
+                  "key": "images",
+                  "type": "file",
+                  "src": ""
+                },
+                {
+                  "key": "images",
+                  "type": "file",
+                  "src": ""
+                },
+                {
+                  "key": "images",
+                  "type": "file",
+                  "src": ""
+                },
+                {
+                  "key": "images",
+                  "type": "file",
+                  "src": ""
+                },
+                {
+                  "key": "images",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/showcase",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "showcase"
+              ]
+            }
+          }
+        },
+        {
+          "name": "59b - 13th Image Blocked Above 12 Max (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Reports max 12 limit', () => pm.expect(pm.response.json().message).to.include('12'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "images",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/showcase",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "showcase"
+              ]
+            }
+          }
+        },
+        {
+          "name": "60a - Admin Deactivates Second Image (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('isActive is false', () => pm.expect(pm.response.json().data.isActive).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"isActive\":false}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/showcase/{{campusImg2Id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "showcase",
+                "{{campusImg2Id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "60b - Student Lists Only Active Images (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "const items = pm.response.json().data.items;",
+                  "pm.test('Only active images returned without filePath', () => {",
+                  "  pm.expect(items.some(i => i.id === pm.collectionVariables.get('campusImg2Id'))).to.eql(false);",
+                  "  for (const it of items) {",
+                  "    pm.expect(it.isActive).to.eql(true);",
+                  "    pm.expect(it).to.not.have.property('filePath');",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/showcase",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "showcase"
+              ]
+            }
+          }
+        },
+        {
+          "name": "61 - Student Fetching Inactive Image Returns 404 (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/showcase/{{campusImg2Id}}/image",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "showcase",
+                "{{campusImg2Id}}",
+                "image"
+              ]
+            }
+          }
+        },
+        {
+          "name": "62 - Student Selects Valid Cover (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('coverImageId saved', () => pm.expect(pm.response.json().data.coverImageId).to.eql(pm.collectionVariables.get('campusImg1Id')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"coverImageId\":\"{{campusImg1Id}}\"}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/students/profile/cover",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students",
+                "profile",
+                "cover"
+              ]
+            }
+          }
+        },
+        {
+          "name": "63 - Invalid Cover ID Rejected (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"coverImageId\":\"not-an-objectid\"}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/students/profile/cover",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students",
+                "profile",
+                "cover"
+              ]
+            }
+          }
+        },
+        {
+          "name": "64 - Student Resets Cover with Null (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('coverImageId reset to null', () => pm.expect(pm.response.json().data.coverImageId).to.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"coverImageId\":null}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/students/profile/cover",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students",
+                "profile",
+                "cover"
+              ]
+            }
+          }
+        },
+        {
+          "name": "65a - Student Re-selects Cover Before Delete Test (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"coverImageId\":\"{{campusImg1Id}}\"}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/students/profile/cover",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students",
+                "profile",
+                "cover"
+              ]
+            }
+          }
+        },
+        {
+          "name": "65b - Admin Deletes Image Used by Student (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/showcase/{{campusImg1Id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "showcase",
+                "{{campusImg1Id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "65c - Deleting Image Cleared Student Cover to Null (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Student coverImageId cleared to null', () => pm.expect(pm.response.json().data.coverImageId).to.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/students/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students",
+                "profile"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "12. Campus Suite (Results, Services, Calendar, Events, Mentors & Fee)",
+      "item": [
+        {
+          "name": "66 - Admin Publishes Student Result (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/campus/results",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"studentId\":\"{{studentId}}\",\"semester\":3,\"examSession\":\"Fall 2026\",\"courseCode\":\"CS301\",\"subject\":\"Algorithms\",\"credits\":4,\"marks\":91,\"maxMarks\":100}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Auto-computed grade O and pass\", () => {",
+                  "  const d = pm.response.json().data;",
+                  "  pm.expect(d.grade).to.eql(\"O\");",
+                  "  pm.expect(d.status).to.eql(\"pass\");",
+                  "  pm.collectionVariables.set(\"campusResultId\", d.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "67 - Student Publishes Result Rejected (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/campus/results",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"studentId\":\"{{studentId}}\",\"semester\":3,\"courseCode\":\"CS302\",\"subject\":\"OS\",\"marks\":80}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "68 - Student Reads Own Results & CGPA (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/campus/results"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Summary includes CGPA 10\", () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j.data.items.length).to.be.above(0);",
+                  "  pm.expect(j.data.summary.cgpa).to.eql(10);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "69 - Student Submits Service Request (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/campus/services",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"category\":\"Bonafide Certificate\",\"subject\":\"Bonafide for Internship\",\"details\":\"Need signed bonafide letter for summer internship verification.\",\"priority\":\"urgent\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Status starts pending\", () => {",
+                  "  const d = pm.response.json().data;",
+                  "  pm.expect(d.status).to.eql(\"pending\");",
+                  "  pm.collectionVariables.set(\"campusServiceId\", d.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "70 - Admin Approves Service Request With Note (200)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/campus/services/{{campusServiceId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"ready\",\"adminNote\":\"Collect sealed letter from Admin Desk #2\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Status updated to ready\", () => {",
+                  "  const d = pm.response.json().data;",
+                  "  pm.expect(d.status).to.eql(\"ready\");",
+                  "  pm.expect(d.adminNote).to.include(\"Desk #2\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "71 - Student Cannot Delete Processed Service Request (400)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/campus/services/{{campusServiceId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "72 - Admin Creates Calendar Entry (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/campus/calendar",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"Mid-Semester Exam Week\",\"date\":\"2026-10-15\",\"category\":\"exam\",\"location\":\"Block A\",\"description\":\"Core theory papers 9 AM - 12 PM\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Calendar ID stored\", () => pm.collectionVariables.set(\"campusCalId\", pm.response.json().data.id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "73 - Student Reads Calendar Filter (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/campus/calendar?category=exam"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Contains exam entry\", () => pm.expect(pm.response.json().data.items.length).to.be.above(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "74 - Admin Creates Single-Seat Event (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/campus/events",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"SIMS Cloud Summit\",\"category\":\"Tech\",\"eventDate\":\"2026-11-20\",\"timeSlot\":\"10:30 AM\",\"venue\":\"Main Auditorium\",\"organizer\":\"CS Department\",\"maxSeats\":1}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"campusEventId\", pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "75 - Student Registers for Event (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/campus/events/{{campusEventId}}/register"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Registered and seatsLeft = 0\", () => {",
+                  "  const d = pm.response.json().data;",
+                  "  pm.expect(d.isRegistered).to.eql(true);",
+                  "  pm.expect(d.seatsLeft).to.eql(0);",
+                  "  pm.expect(d.ticketCode).to.include(\"SIMS-EVT-\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "76 - Duplicate Event Registration Rejected (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/campus/events/{{campusEventId}}/register"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "77 - Student Cancels Event Registration (200)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/campus/events/{{campusEventId}}/register"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Seats restored to 1\", () => pm.expect(pm.response.json().data.seatsLeft).to.eql(1));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "78 - Admin Adds Mentor Profile (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/campus/mentors",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Dr. Kavita Rao\",\"email\":\"kavita.rao@sims.edu\",\"department\":\"Computer Science\",\"designation\":\"Senior Advisor\",\"officeRoom\":\"Block C-302\",\"officeHours\":\"Tue & Thu 3-5 PM\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"campusMentorId\", pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "79 - Student Sends Inquiry to Mentor (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/campus/mentor-inquiries",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"mentorId\":\"{{campusMentorId}}\",\"subject\":\"Capstone Project Guidance\",\"message\":\"Could we review architecture choices during Thursday office hours?\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"campusInquiryId\", pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "80 - Admin Replies to Mentor Inquiry (200)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/campus/mentor-inquiries/{{campusInquiryId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"replied\",\"reply\":\"Yes, bring your architecture notes at 3:15 PM.\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Status became replied\", () => pm.expect(pm.response.json().data.status).to.eql(\"replied\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "81 - Admin Issues Student Fee Invoice (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/campus/fees",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"studentId\":\"{{studentId}}\",\"term\":\"Semester 3 2026\",\"category\":\"Tuition\",\"title\":\"Fall Tuition Installment\",\"amount\":42000,\"dueDate\":\"2026-09-30\",\"status\":\"pending\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"campusFeeId\", pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "82 - Student Submits Fee Payment Reference (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/campus/fees/{{campusFeeId}}/submit",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"paymentMode\":\"UPI\",\"paymentRef\":\"UTR9988776655\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Status moves to submitted\", () => pm.expect(pm.response.json().data.status).to.eql(\"submitted\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "83 - Admin Verifies Fee & Generates Receipt (200)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/campus/fees/{{campusFeeId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"paid\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Receipt number generated cleanly\", () => {",
+                  "  const d = pm.response.json().data;",
+                  "  pm.expect(d.status).to.eql(\"paid\");",
+                  "  pm.expect(d.receiptNo).to.include(\"SIMS-RCP-\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "84 - Admin Deletes Sample Campus Records (200)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/campus/fees/{{campusFeeId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "13. Faculty Mentor & Admin Operations",
+      "item": [
+        {
+          "name": "85 - Admin Stats Includes Operations Summary (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/stats"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Includes operationsSummary fields\", () => {",
+                  "  const ops = pm.response.json().data.operationsSummary;",
+                  "  pm.expect(ops).to.be.an(\"object\");",
+                  "  pm.expect(ops).to.have.all.keys(\"pendingServices\", \"submittedFees\", \"overdueFees\", \"balanceDueTotal\", \"collectedTotal\", \"openInquiries\", \"upcomingEvents\", \"activeMentors\", \"publishedResults\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "86 - Admin Gets Student Campus Snapshot (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/campus/students/{{studentId}}/summary"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Returns campus snapshot metrics\", () => {",
+                  "  const d = pm.response.json().data;",
+                  "  pm.expect(d).to.include.keys(\"cgpa\", \"totalResults\", \"feeBalanceDue\", \"feeTotalPaid\", \"pendingServices\", \"registeredEvents\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "87 - Student Forbidden From Snapshot Endpoint (403)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/campus/students/{{studentId}}/summary"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "88 - Faculty Reads Auto-Synced Mentor Profile (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{facultyToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/campus/mentors/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Faculty linked to active Mentor\", () => {",
+                  "  const d = pm.response.json().data;",
+                  "  pm.expect(d.isFaculty).to.eql(true);",
+                  "  pm.expect(d.email).to.eql(pm.collectionVariables.get(\"facultyEmail\"));",
+                  "  pm.collectionVariables.set(\"facultyMentorId\", d.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "89 - Faculty Updates Own Mentor Card (200)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{facultyToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/campus/mentors/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"department\":\"Computer Science\",\"designation\":\"Associate Professor\",\"officeRoom\":\"Block B-204\",\"officeHours\":\"Mon & Wed 2-4 PM\",\"specialization\":\"Distributed Systems\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Mentor card updated\", () => {",
+                  "  const d = pm.response.json().data;",
+                  "  pm.expect(d.officeRoom).to.eql(\"Block B-204\");",
+                  "  pm.expect(d.designation).to.eql(\"Associate Professor\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "90 - Student Lists Mentors Including Faculty (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/campus/mentors"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Includes auto-synced faculty mentor\", () => {",
+                  "  const fid = pm.collectionVariables.get(\"facultyMentorId\");",
+                  "  const found = (pm.response.json().data.items || []).find((m) => m.id === fid);",
+                  "  pm.expect(found).to.be.an(\"object\");",
+                  "  pm.expect(found.isFaculty).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "91 - Student Sends Inquiry to Faculty Mentor (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/campus/mentor-inquiries",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"mentorId\":\"{{facultyMentorId}}\",\"subject\":\"Faculty Mentor Guidance\",\"message\":\"Can we discuss my Distributed Systems elective project?\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"facultyInquiryId\", pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "92 - Faculty Sees Scoped Student Inquiry (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{facultyToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/campus/mentor-inquiries"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Faculty receives student inquiry\", () => {",
+                  "  const iid = pm.collectionVariables.get(\"facultyInquiryId\");",
+                  "  const found = (pm.response.json().data.items || []).find((i) => i.id === iid);",
+                  "  pm.expect(found).to.be.an(\"object\");",
+                  "  pm.expect(found.status).to.eql(\"open\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "93 - Faculty Replies to Student Inquiry (200)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{facultyToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/campus/mentor-inquiries/{{facultyInquiryId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"replied\",\"reply\":\"Sure, drop by Block B-204 during Monday office hours.\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Status becomes replied\", () => {",
+                  "  const d = pm.response.json().data;",
+                  "  pm.expect(d.status).to.eql(\"replied\");",
+                  "  pm.expect(d.reply).to.include(\"Block B-204\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "94 - Student Forbidden From Replying to Inquiry (403)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/campus/mentor-inquiries/{{facultyInquiryId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"resolved\",\"reply\":\"Unauthorized\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "95 - Admin Imports Results CSV by RegNo & Email (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/campus/results/import",
+            "body": {
+              "mode": "raw",
+              "raw": "{{csvImportBody}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const reg = pm.collectionVariables.get(\"studentRegNo\");",
+                  "const em = pm.collectionVariables.get(\"studentEmail\");",
+                  "const csv = [",
+                  "  \"registrationNo,email,semester,examSession,courseCode,subject,credits,marks,maxMarks,grade\",",
+                  "  `${reg},,4,Fall 2026,CS401,Distributed Systems,4,94,100,`,",
+                  "  `,${em},4,Fall 2026,CS402,\\\"Algorithms, Advanced\\\",4,84,100,`,",
+                  "  \"NO-SUCH-REG,,4,Fall 2026,CS499,Invalid Row,4,70,100,\"",
+                  "].join(\"\\n\");",
+                  "pm.collectionVariables.set(\"csvImportBody\", JSON.stringify({ csv }));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Imported 2 valid rows and skipped 1 unknown row\", () => {",
+                  "  const d = pm.response.json().data;",
+                  "  pm.expect(d.importedCount).to.eql(2);",
+                  "  pm.expect(d.createdCount).to.eql(2);",
+                  "  pm.expect(d.skippedCount).to.eql(1);",
+                  "  pm.expect(d.errors).to.have.lengthOf(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "96 - Imported Results Automatically Route to Student (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/campus/results"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Both CSV courses appear for matched student\", () => {",
+                  "  const items = pm.response.json().data.items || [];",
+                  "  const codes = items.map((r) => r.courseCode);",
+                  "  pm.expect(codes).to.include(\"CS401\");",
+                  "  pm.expect(codes).to.include(\"CS402\");",
+                  "  const alg = items.find((r) => r.courseCode === \"CS402\");",
+                  "  pm.expect(alg.subject).to.eql(\"Algorithms, Advanced\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "97 - Re-importing Results CSV Upserts Without Duplicating (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/campus/results/import",
+            "body": {
+              "mode": "raw",
+              "raw": "{{csvUpsertBody}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const reg = pm.collectionVariables.get(\"studentRegNo\");",
+                  "const csv = `registrationNo,semester,examSession,courseCode,subject,credits,marks,maxMarks\\n${reg},4,Fall 2026,CS401,Distributed Systems,4,96,100`;",
+                  "pm.collectionVariables.set(\"csvUpsertBody\", JSON.stringify({ csv }));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Updates existing result record without duplicating\", () => {",
+                  "  const d = pm.response.json().data;",
+                  "  pm.expect(d.importedCount).to.eql(1);",
+                  "  pm.expect(d.createdCount).to.eql(0);",
+                  "  pm.expect(d.updatedCount).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "98 - Student Forbidden From Importing Results CSV (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/campus/results/import",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"csv\":\"registrationNo,semester,courseCode,subject,marks\\nX,1,C1,Sub,90\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
         }
       ]
     }

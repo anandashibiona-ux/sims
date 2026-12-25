@@ -10,6 +10,10 @@ node_modules/
 uploads/profile-photos/*
 !uploads/profile-photos/.gitkeep
 
+# Uploaded campus showcase photos (keep folder tracked with .gitkeep)
+uploads/showcase/*
+!uploads/showcase/.gitkeep
+
 # Logs and OS files
 *.log
 npm-debug.log*

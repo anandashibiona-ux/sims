@@ -43,22 +43,26 @@ SIMS/
 │   ├── Student.js              # Student profile schema linked 1-to-1 with User + unique registrationNo
 │   ├── StudentPhoto.js         # Binary profile photo schema (Buffer, contentType, size) linked 1-to-1 with Student
 │   ├── LoginActivity.js        # Audit log schema for all login attempts (success/failed + IP)
+│   ├── CampusImage.js          # Campus showcase photo metadata (title, filePath, mimeType, size, isActive, sortOrder)
+│   ├── ShowcaseConfig.js       # Partner marquee ticker configuration document
 │   └── Announcement.js         # Campus announcement schema (title, body, audience, pinned, author ref)
 ├── controllers/
 │   ├── authController.js       # Registration (transaction + fallback), login, /me, logout, change-password, /activity, validators
-│   ├── studentController.js    # Student self-profile, admin/faculty list ($lookup), detail, admin update & delete
+│   ├── studentController.js    # Student self-profile, cover selection, admin/faculty list ($lookup), detail, admin update & delete
 │   ├── adminController.js      # User list, faculty creation, role/status governance, stats/trends, security log activity, user activity, CSV export stream
 │   ├── fileController.js       # In-memory magic-byte verification, MongoDB photo upsert, protected photo serving
+│   ├── showcaseController.js   # Campus Showcase multi-photo upload/CRUD/streaming + Partner Marquee config handlers
 │   └── announcementController.js # Audience-filtered list, role-bounded create, owner/admin update & delete
 ├── middleware/
 │   ├── authMiddleware.js       # Verifies HS256 Bearer JWT and loads active user from MongoDB
 │   ├── roleMiddleware.js       # allowRoles(...) RBAC guard returning 403 on unauthorized role
-│   ├── uploadMiddleware.js     # Multer 2.x memoryStorage, 2 MB limit, JPEG/PNG/WebP MIME filter
+│   ├── uploadMiddleware.js     # Multer 2.x memoryStorage (profile photo 2 MB) & diskStorage (showcase up to 10×5 MB)
 │   ├── errorHandler.js         # Maps Mongoose, JWT, Multer, JSON, and HTTP errors to clean JSON responses
 │   └── notFoundHandler.js      # Returns 404 JSON for unmatched endpoints
 ├── routes/
 │   ├── authRoutes.js           # /api/auth/* routes with rate limiting on /register and /login
-│   ├── studentRoutes.js        # /api/students/* routes (/profile declared before /:id)
+│   ├── studentRoutes.js        # /api/students/* routes (/profile and /profile/cover declared before /:id)
+│   ├── showcaseRoutes.js       # /api/showcase/* routes (campus photo uploads/streaming & /partners ticker)
 │   ├── adminRoutes.js          # /api/admin/* routes guarded by authMiddleware + allowRoles('admin')
 │   └── announcementRoutes.js   # /api/announcements/* routes with role & ownership guards
 ├── utils/
@@ -68,25 +72,31 @@ SIMS/
 ├── scripts/
 │   ├── seedAdmin.js            # Seeds the sole admin account from ADMIN_* env variables safely
 │   └── makeExpiredToken.js     # Generates an already-expired HS256 token for Postman test #12
+├── uploads/
+│   ├── profile-photos/.gitkeep # Profile photo folder placeholder
+│   └── showcase/.gitkeep       # Campus showcase upload directory (SHOWCASE_UPLOAD_DIR; ignored by git)
 ├── public/
-│   ├── index.html              # SIMS landing page (sticky header, floating UI preview, bento grid, role showcase, timeline, security band, footer)
-│   ├── login.html              # Centered frosted aurora glass card sign-in with floating feature mini-cards
+│   ├── index.html              # SIMS landing page (gliding/rolling nav, hero, "Our team" strip, bento grid, role showcase, timeline, footer)
+│   ├── login.html              # Split Sign-In portal with role highlights and admin password-reset guidance
 │   ├── register.html           # Centered frosted aurora glass Student registration form with strength meter (never offers role)
-│   ├── dashboard.html          # Student portal (profile cover, editable contact info, photo upload, announcements, activity, security, ID card)
+│   ├── dashboard.html          # Student portal (campus photo/skyline cover + picker, editable contact, photo, partner marquee, announcements, ID card)
 │   ├── faculty.html            # Read-only faculty student directory (excludes student addresses)
-│   ├── admin.html              # Admin Command Center shell (Overview KPIs, Students, Users, Faculty, Announcements, Export, Security Log)
-│   ├── css/style.css           # Portal & Command Center token sets, light/dark modes, responsive grids, motion & print ID styles
+│   ├── admin.html              # Admin Command Center shell (Overview KPIs, Students, Users, Faculty, Announcements, Partner Showcase, Campus Showcase, Export, Security Log)
+│   ├── css/style.css           # Tokens (--avatar-radius: 28%), rounded-rect icon buttons (40×40, 12px), nav glide/roll, CTA sweep, cover & marquee styles
+│   ├── data/partners.json      # Editable "Our team" strip dataset ({ "name", "image" })
 │   ├── js/
 │   │   ├── config.js           # Single source of truth for sims_* client storage keys
 │   │   ├── api.js              # Central Fetch wrapper, sessionStorage token, 401 redirect, Blob helpers, toasts
-│   │   ├── ui.js               # Theme toggle, SVG icon helper, Avatar fallback, sequential swapView(), landing reveals/tabs, command palette
+│   │   ├── ui.js               # Theme toggle, nav glide & roll motion, squircle avatars with light backdrop, sequential swapView(), command palette
+│   │   ├── marquee.js          # Home page continuous "Our team" infinite loop marquee (transform-only, data-speed px/s)
 │   │   ├── login.js            # Login form validation and role-based redirection
 │   │   ├── register.js         # Registration client validation, live strength meter & API submission
-│   │   ├── dashboard.js        # Student hash router (#basic-details, #edit-profile, #photo, #announcements, #activity, #security, #id-card)
+│   │   ├── dashboard.js        # Student hash router, cover picker/parallax, completeness complete badge, partner marquee
 │   │   ├── faculty.js          # Faculty directory filters, detail drawer, and announcements composer/feed
-│   │   └── admin.js            # Command Center sidebar rail, shortcuts (/, g+*, ?), KPI charts, CRUD modals/drawer, Security Log, CSV export
+│   │   └── admin.js            # Command Center sidebar rail, Campus Showcase multi-upload/gallery, Partner Showcase, Security Log, CSV export
 │   └── assets/
 │       ├── fonts/              # Self-hosted Inter-Variable.woff2, PlusJakartaSans-Variable.woff2, JetBrainsMono-Variable.woff2 (OFL)
+│       ├── partners/           # Folder for images referenced by public/data/partners.json
 │       ├── favicon.svg         # SIMS graduation-cap SVG favicon
 │       ├── icons.svg           # Single-file 1.75px-stroke SVG icon sprite
 │       └── default-profile.svg # Soft teal silhouette avatar over mint gradient
@@ -154,6 +164,7 @@ Configure `.env` (never commit `.env` or share secrets):
 | `ADMIN_EMAIL` | `admin@sims.edu` | Initial admin login email for `seedAdmin.js` |
 | `ADMIN_PASSWORD` | *(strong password)* | Initial admin password (8–72 chars, >=1 letter and >=1 digit) |
 | `AUTH_RATE_LIMIT_MAX` | `100` | Max `/register` + `/login` requests per 15 min per IP |
+| `SHOWCASE_UPLOAD_DIR` | `uploads/showcase` | Directory storing Admin-uploaded Campus Showcase cover photos |
 
 For local boots, `server.js` exits immediately with a descriptive error if `MONGO_URI` or `JWT_SECRET` is missing, or if `JWT_SECRET` is shorter than 32 characters. In serverless deployments (Vercel), environment validation and cached database initialization run automatically per cold start.
 
@@ -203,12 +214,14 @@ All static frontend files are served from `public/` on the same origin:
 - `/index.html` – Sticky scroll-border glass header, Campus Fresh hero (`"Your campus identity, in one place."`) with floating 3-card preview composition, asymmetric 12-column Bento feature grid, interactive Role Showcase tabs (comparing Campus Fresh vs dark Command Center), scroll-drawn 3-step timeline, deep-teal Security band, CTA banner, and 4-column footer.
 - `/login.html` – Centered frosted aurora glass sign-in card over animated teal/coral/sun mesh with floating mini-cards (`Digital Campus ID`, `Live RBAC Guard`), show/hide password toggle, and role-based redirection.
 - `/register.html` – Centered frosted aurora glass registration card over animated mesh with Personal / Academic / Security groups, real-time password-strength meter + rules checklist, and Student-only registration.
-- `/dashboard.html` – Hash-routed Campus Fresh Student portal (`#home` 3x2 grid with teal/coral/sun/sky/violet/lime tiles + full-width ink-to-teal featured Digital ID Card tile; `#basic-details` cover-header Profile page with `Overview / Academic / Contact / Account` sliding-underline tabs, copy chips, completeness ring checklist, quick actions & recent logins sidebar; `#edit-profile`; `#photo` drag-and-drop uploader; `#announcements`; `#activity`; `#security` change password; `#id-card` credit-card `@media print` view), notification bell, and `Ctrl/Cmd+K` Command Palette.
-- `/faculty.html` – Faculty portal sharing Campus Fresh tokens with searchable, filterable, sortable, paginated student table, slide-over read-only detail drawer (home address omitted), and role-scoped announcements composer/feed.
+- `/dashboard.html` – Hash-routed Campus Fresh Student portal (`#home` balanced grid replacing Edit Profile with **Results**, alongside **Basic Details**, **Photo**, **Services**, **Calendar**, **Events**, **Contact Mentors**, **Fee**, **Announcements**, **Login Activity**, **Security**, and featured **Digital ID Card** + **Campus Hiring & Partner Network** marquee; `#basic-details` cover-header Profile page with inline skyline or campus photo cover, icon-only pencil cover picker trigger, borderless `Back to Dashboard` button, sliding-underline tabs, copy chips, and completeness badge; `#results` GPA/marksheet view; `#services` request portal; `#calendar` interactive monthly calendar; `#events` seat-limited registration cards; `#mentors` directory & messaging; `#fee` invoices, payment reference submission, & official receipt modal; `#edit-profile`; `#photo`; `#announcements`; `#activity`; `#security`; `#id-card`), notification bell, and `Ctrl/Cmd+K` Command Palette.
+- `/faculty.html` – **Faculty Mentor** portal sharing Campus Fresh tokens with searchable, filterable, sortable, paginated student directory, slide-over read-only detail drawer (home address omitted), a dedicated **Mentorship** workspace (`#mentorship` to customize `My Mentor Card` and reply/resolve student inquiries scoped to the logged-in faculty member), and role-scoped announcements composer/feed.
 - `/admin.html` – Command Center operations portal (`248px` charcoal `#101216` sidebar expanded on `>=1280px`, collapsible `72px` icon rail, mobile off-canvas drawer) with:
-  - **Overview**: 4 dark `#12151a` mono KPI cards with sparklines & 7-day deltas, 14/7-day SVG registrations line chart, active/inactive donut, proportional department bars, recent registrations, and Live Activity Feed.
-  - **Students**: dense sticky-header table with row checkboxes, inline hover `View` action, filter chips, sort headers with `aria-sort`, compact/comfortable toggle, kebab menu, and 3-tab solid slide-over drawer.
-  - **Users / Faculty / Announcements**: segmented role tabs, protected admin/self locks, role & status governance, faculty card grid & Create Faculty modal, pinned announcement composer.
+  - **Overview**: 4 dark `#12151a` mono KPI cards with sparklines & 7-day deltas, live **Operations Queue** action cards (Pending Services, Fee Verifications, Mentor Inquiries, Upcoming Events with one-click deep links), 14/7-day SVG registrations line chart, active/inactive donut, proportional department bars, recent registrations, and Live Activity Feed.
+  - **Students**: dense sticky-header table with row checkboxes, inline hover `View` action, filter chips, sort headers with `aria-sort`, compact/comfortable toggle, kebab menu, and 3-tab solid slide-over drawer featuring a live **Campus Snapshot** (`CGPA`, `Fee Due`, `Events / Svcs` plus one-click `Result` / `Issue Fee` deep-link buttons).
+  - **Users / Faculty / Announcements / Partner Showcase / Campus Showcase**: segmented role tabs, protected admin/self locks, role & status governance (promoting a user or creating Faculty automatically provisions/syncs their `Mentor` record, with optional Mentor Department/Designation/Office fields in the Create Faculty modal), faculty card grid with **Mentor** badges, announcement composer, Partner Showcase marquee manager, and Campus Showcase backdrop photo gallery (`12` max).
+  - **Academics & Desk (`Results`, `Services`, `Fee & Billing`)**: live sidebar action badges; publish/edit/delete individual semester results or bulk-import via `.csv` (automatically matching students by `registrationNo` or `email` with auto-GPA calculation and row error reporting); review & resolve student service requests with admin notes; issue student fee invoices, verify student-submitted payment references, and generate receipt numbers.
+  - **Campus Life (`Calendar`, `Events`, `Mentors`)**: manage campus calendar milestones, create seat-limited campus events with live attendee rosters, maintain the mentor directory (`Faculty Mentor` badged), and monitor/reply to student mentorship inquiries.
   - **Export**: two-column layout combining Filter Scope controls with an Export Summary card (estimated row count, column chips, privacy note, Download CSV).
   - **Security Log**: `LoginActivity` audit telemetry with 24h failed attempts KPI, 14-day stacked green/rose bar SVG, `All` / `Failed` filter tabs, and rose-tinted failed event rows.
 
@@ -226,7 +239,9 @@ All styling resides in `public/css/style.css` using `data-app` on `<body>` and `
   - **Dark Tokens**: canvas `#0b0d10`, surface `#12151a`, surface-2 `#181c23`, border `#1f242c`, text `#e5e7eb`, muted `#9ca3af`, primary ink-inverse `#e5e7eb` (`#111827` foreground).
 - **Self-Hosted Typography & Icons**: `Plus Jakarta Sans` (Campus Fresh display headings), `Inter` (UI body copy), and `JetBrains Mono` (Command Center KPIs, registration numbers, IPs, timestamps) loaded locally from `/assets/fonts/*.woff2` (`font-src 'self'`); UI icons served from `public/assets/icons.svg`.
 - **Resilient Avatars**: `CampusUI.renderAvatar` renders a name-hashed gradient initials fallback while photos load or on `error`/`naturalWidth === 0`, frames images with a white 3px `.avatar-ring` + 1px `.avatar::after` inner border (keeping dark portraits legible), and places a light studio `#f6f4ee -> #ccfbf1` backdrop behind transparent PNG cutouts so no avatar ever turns into an unexplained black disc.
-- **Ghost-Free Motion & Reduced Motion**: `CampusUI.swapView()` transitions student hash views sequentially (120ms exit -> hide -> mount -> 200ms slide-in guarded by sequence ID) so overlapping views never stack; Command Center limits motion to crisp `120–200ms` transitions; `@media (prefers-reduced-motion: reduce)` collapses transitions/animations globally.
+- **Ghost-Free Motion & Reduced Motion**: `CampusUI.swapView()` transitions student hash views sequentially (hide outgoing -> wait -> mount incoming guarded by sequence ID) so overlapping views never stack; header/sidebar nav groups use a shared CSS-variable gliding highlight (`--glide-x`/`--glide-w`, `--glide-y`/`--glide-h`) with vertical slot-roll labels on the landing nav and center-growing active 3px bars; primary/secondary CTA buttons use a left-to-right `scaleX(0→1)` fill-sweep. Under `@media (prefers-reduced-motion: reduce)`, transitions collapse globally and the **Home page "Our team" marquee shows a static wrapped row (deliberate reduced-motion exception)** instead of continuously scrolling.
+- **Our Team Marquee Data (`public/data/partners.json` & `public/js/marquee.js`)**: Lists `{ "name", "image" }` objects rendered as 48px squircle tiles (`--avatar-radius: 28%`) + names (`600` weight, non-interactive `pointer-events: none`, missing images fall back to initials tiles). Ships sample `"Team member 1..3"` entries; drop real photos into `public/assets/partners/` and edit `public/data/partners.json`. The moving track carries `aria-hidden="true"` while an `.sr-only` list exposes names to screen readers, keeping `animation-play-state: running !important` across hover/focus/active states at `data-speed="60"` px/s.
+- **Rounded-Rectangle Controls & Squircle Avatars**: Interactive buttons use `40×40` rounded rectangles (`12px` radius, tinted hover, visible focus ring) including rounded-chip user menus (`avatar + name + chevron`); zero circular (`50%`) `<button>` elements. Avatars share `--avatar-radius: 28%` with a light studio backdrop and crisp border framing.
 - **CSP Hygiene**: Zero inline `<script>`, zero inline `style="..."` HTML attributes, zero inline `on*=` handlers, and zero `innerHTML` usage with untrusted input.
 
 ### Command Center Keyboard Shortcuts
@@ -234,7 +249,7 @@ All styling resides in `public/css/style.css` using `data-app` on `<body>` and `
 | Key / Chord | Action |
 |---|---|
 | `/` | Focus current search field (switches from Overview to Students search cleanly without typing `/`) |
-| `g` then `o` / `s` / `u` / `f` / `a` / `x` / `l` | Jump to Overview, Students, Users, Faculty, Announcements, Export, or Security Log |
+| `g` then `o` / `s` / `u` / `f` / `r` / `v` / `b` / `k` / `e` / `m` / `a` / `h` / `c` / `x` / `l` / `p` | Jump to Overview, Students, Users, Faculty, Results, Services, Fee, Calendar, Events, Mentors, Announcements, Partner Showcase, Campus Showcase, Export, Security Log, or Profile |
 | `?` | Open Keyboard Shortcuts modal |
 | `Ctrl+K` / `Cmd+K` | Open global Command Palette (with live student search) |
 | `Esc` | Close active modal, drawer, menu, palette, or mobile sidebar |
@@ -261,6 +276,7 @@ Status codes used: `200`, `201`, `400`, `401`, `403`, `404`, `409`, `413`, `415`
 | `POST` | `/api/auth/logout` | Any logged-in user | Stateless logout acknowledgement |
 | `GET` | `/api/students/profile` | Student | View own complete student profile |
 | `PUT` | `/api/students/profile` | Student | Update `name`, `phone`, `address` only |
+| `PUT` | `/api/students/profile/cover` | Student | Choose active `CampusImage` cover (`{ coverImageId }`) or reset to `null` |
 | `POST` | `/api/students/profile/photo` | Student | Upload/replace profile photo (`multipart/form-data`, field `photo`) |
 | `GET` | `/api/students` | Admin, Faculty | Search, filter (`department`, `year`, `isActive`), sort, paginate (`page`, `limit` <= 100) |
 | `GET` | `/api/students/:id` | Admin, Faculty | View single student (Faculty omits `address`) |
@@ -271,14 +287,35 @@ Status codes used: `200`, `201`, `400`, `401`, `403`, `404`, `409`, `413`, `415`
 | `POST` | `/api/announcements` | Admin, Faculty | Create announcement (faculty restricted to `all` or `students`) |
 | `PUT` | `/api/announcements/:id` | Admin (any), Faculty (own) | Edit announcement title, body, audience, or pinned status |
 | `DELETE` | `/api/announcements/:id` | Admin (any), Faculty (own) | Delete announcement |
-| `GET` | `/api/admin/stats` | Admin | Totals, department distribution, 14-day `registrationsByDay`, `previousPeriod` deltas, recent 5 students |
+| `GET` | `/api/admin/stats` | Admin | Totals, department distribution, 14-day `registrationsByDay`, `previousPeriod` deltas, recent 5 students, and `operationsSummary` counters |
 | `GET` | `/api/admin/activity` | Admin | Paginated `LoginActivity` audit list (`status`, `days`, `page`, `limit`), `failedLast24h`, and 14-day stacked `dailySeries` |
 | `GET` | `/api/admin/users` | Admin | List users filtered by `role`, `isActive`, `search` (paginated) |
 | `GET` | `/api/admin/users/:id/activity` | Admin | Last 10 `LoginActivity` records for a specific user |
-| `POST` | `/api/admin/faculty` | Admin | Create a `faculty` User account (no Student profile) |
-| `PUT` | `/api/admin/users/:id/role` | Admin | Switch non-admin user role between `faculty` and `student` |
-| `PATCH` | `/api/admin/users/:id/status` | Admin | Activate or deactivate non-admin user (`{ "isActive": boolean }`) |
+| `POST` | `/api/admin/faculty` | Admin | Create a `faculty` User account and auto-sync an active `Mentor` card (accepts optional Mentor metadata) |
+| `PUT` | `/api/admin/users/:id/role` | Admin | Switch non-admin user role between `faculty` and `student` (syncs linked `Mentor` status) |
+| `PATCH` | `/api/admin/users/:id/status` | Admin | Activate or deactivate non-admin user (`{ "isActive": boolean }`) and sync linked `Mentor` active state |
+| `GET` | `/api/showcase` | Any logged-in user | List active campus cover images sorted by `sortOrder` (`?all=true` admin includes inactive + `usedBy` counts) |
+| `GET` | `/api/showcase/:id/image` | Any logged-in user | Stream campus photo (`sendFile`) with path-traversal guard, `Cache-Control: private, max-age=3600` & `ETag` (non-admin: active only) |
+| `POST` | `/api/showcase` | Admin | Multi-file upload (`images` field, up to 10×5 MB JPEG/PNG/WebP, magic-byte verified, 12 total cap) |
+| `PATCH` | `/api/showcase/:id` | Admin | Edit campus image `title` (2–80 chars), `isActive`, or `sortOrder` |
+| `DELETE` | `/api/showcase/:id` | Admin | Delete `CampusImage`, clear matching `Student.coverImage` references to `null`, remove file |
+| `GET` | `/api/showcase/partners` | Any logged-in user | Read partner marquee ticker config displayed below Digital ID Card |
+| `GET` | `/api/admin/showcase` | Admin | Read partner marquee config (Admin view) |
+| `PUT` | `/api/admin/showcase` | Admin | Update partner marquee visibility, heading, scroll speed, and badges |
 | `GET` | `/api/admin/students/export` | Admin | Stream filtered student records as CSV |
+| `GET` | `/api/campus/results` | Logged-in (scoped) | Student fetches own semester results + CGPA summary; Admin/Faculty can filter by student/semester |
+| `POST / PUT / DELETE` | `/api/campus/results(/:id)` | Admin | Publish, update, or remove semester result records |
+| `POST` | `/api/campus/results/import` | Admin | Bulk import/upsert results from `.csv` (`file` multipart or `{ csv }`), auto-routed by `registrationNo` or `email` |
+| `GET / POST / PATCH / DELETE` | `/api/campus/services(/:id)` | Student / Admin | Student submits or cancels pending service requests; Admin updates status + notes |
+| `GET / POST / PUT / DELETE` | `/api/campus/calendar(/:id)` | All / Admin | Read monthly/categorized campus calendar dates; Admin manages entries |
+| `GET / POST / PUT / DELETE` | `/api/campus/events(/:id)` | All / Admin | Browse upcoming campus events; Admin manages events & views attendee rosters |
+| `POST / DELETE` | `/api/campus/events/:id/register` | Student | Atomic seat-checked registration or cancellation for a campus event |
+| `GET / POST / PUT / DELETE` | `/api/campus/mentors(/:id)` | All / Admin | Read active mentor directory (auto-syncs active Faculty accounts; `?all=true` admin); Admin creates, edits, or removes mentors |
+| `GET / PUT` | `/api/campus/mentors/me` | Faculty | Read or update the signed-in faculty mentor's card (`department`, `designation`, `officeRoom`, `officeHours`, `specialization`, availability) |
+| `GET / POST / PATCH` | `/api/campus/mentor-inquiries(/:id)` | Student / Faculty / Admin | Student messages active mentors; Faculty replies/resolves inquiries addressed to themselves; Admin replies across all mentors |
+| `GET` | `/api/campus/students/:studentId/summary` | Admin | Compact academic & financial snapshot (`cgpa`, `totalResults`, `feeBalanceDue`, `feeTotalPaid`, `pendingServices`, `registeredEvents`) for Admin drawer |
+| `GET / POST / PUT / DELETE` | `/api/campus/fees(/:id)` | Student / Admin | Student views own fee ledger/receipts; Admin issues invoices, verifies payments & generates receipts |
+| `POST` | `/api/campus/fees/:id/submit` | Student | Submit payment mode & transaction/UTR reference (`submitted` pending admin verification) |
 
 ---
 
@@ -289,12 +326,17 @@ Database name: `campusconnect`
 1. **`users` (`models/User.js`)**:
    - `name` (String, 2–100), `email` (String, unique lowercase, <=254), `password` (bcrypt hash, `select: false`), `role` (`admin` | `faculty` | `student`), `isActive` (Boolean, default `true`), `createdAt`.
 2. **`students` (`models/Student.js`) & `studentphotos` (`models/StudentPhoto.js`)**:
-   - `Student`: `user` (ObjectId ref `User`, required, unique — enforces 1-to-1 Student ↔ User), `registrationNo` (String, unique uppercase, 3–30 `[A-Za-z0-9/-]`), `department` (2–100), `year` (Integer 1–6), `phone` (`^\+?\d{7,15}$`), `address` (<=300), `hasPhoto` (Boolean, default `false`), `createdAt`.
+   - `Student`: `user` (ObjectId ref `User`, required, unique — enforces 1-to-1 Student ↔ User), `registrationNo` (String, unique uppercase, 3–30 `[A-Za-z0-9/-]`), `department` (2–100), `year` (Integer 1–6), `phone` (`^\+?\d{7,15}$`), `address` (<=300), `hasPhoto` (Boolean, default `false`), `coverImage` (ObjectId ref `CampusImage`, default `null`), `createdAt`.
    - `StudentPhoto`: `student` (ObjectId ref `Student`, required, unique), `data` (Buffer), `contentType` (`image/jpeg` | `image/png` | `image/webp`), `size` (Number), `updatedAt` (Date).
-3. **`loginactivities` (`models/LoginActivity.js`)**:
+3. **`campusimages` (`models/CampusImage.js`) & `showcaseconfigs` (`models/ShowcaseConfig.js`)**:
+   - `CampusImage`: `title` (2–80, default `"Campus photo"`), `filePath` (relative filename inside `SHOWCASE_UPLOAD_DIR`), `mimeType` (`image/jpeg` | `image/png` | `image/webp`), `size` (<= 5 MB), `isActive` (default `true`), `sortOrder` (Number), `uploadedBy` (ObjectId ref `User`), `createdAt`.
+   - `ShowcaseConfig`: `key`, `enabled`, `heading`, `subheading`, `speedSec`, `items` array for the Student Digital ID partner marquee.
+4. **`loginactivities` (`models/LoginActivity.js`)**:
    - `user` (optional ObjectId ref `User`), `email` (attempted email), `loginTime`, `status` (`success` | `failed`), `ipAddress`.
-4. **`announcements` (`models/Announcement.js`)**:
+5. **`announcements` (`models/Announcement.js`)**:
    - `title` (3–120), `body` (1–2000), `audience` (`all` | `students` | `faculty`), `pinned` (Boolean), `author` (ObjectId ref `User`), `createdAt`.
+6. **Campus Suite Collections (`Result`, `ServiceRequest`, `CalendarItem`, `CampusEvent`, `Mentor`, `MentorInquiry`, `FeeRecord`)**:
+   - Store student semester marks/GPAs, service desk tickets, academic calendar milestones, capacity-capped events & registrations, faculty advisor profiles + inquiries, and fee invoices/receipts cleanly indexed per student/date/status (`cascade-cleaned` atomically whenever a student account is deleted).
 
 ---
 
@@ -345,13 +387,22 @@ curl -X DELETE http://localhost:5000/api/students/<STUDENT_ID> \
 
 ---
 
-## Photo Upload Workflow (MongoDB)
+## Photo & Campus Showcase Upload Workflows
+
+### Profile Photo Workflow (MongoDB)
 
 1. `uploadMiddleware.js` configures Multer 2.x `memoryStorage()` with a `2 MB` size limit (`LIMIT_FILE_SIZE` -> `413`), allowing only `image/jpeg`, `image/png`, and `image/webp` (`415` for SVG or other types).
 2. `fileController.js` inspects the first 12 bytes of `req.file.buffer` for genuine JPEG (`FF D8 FF`), PNG (`89 50 4E 47 0D 0A 1A 0A`), or WebP (`RIFF....WEBP`) magic bytes matching the MIME type. On mismatch, it immediately rejects the upload with `415`.
 3. Validated photos are upserted into the `StudentPhoto` MongoDB collection and `Student.hasPhoto` is set to `true` inside a MongoDB transaction (`runWithTransactionFallback`). Keeping binary image buffers in `StudentPhoto` keeps `Student` queries and CSV exports lightweight.
-4. `GET /api/students/:id/photo` enforces role/ownership permissions, reads the photo buffer from `StudentPhoto`, sets `Cache-Control: private, no-cache` and an `ETag`, and returns the image (`404` when absent, falling back to `/assets/default-profile.svg` in the UI).
+4. `GET /api/students/:id/photo` enforces role/ownership permissions, reads the photo buffer from `StudentPhoto`, sets `Cache-Control: private, no-cache` and an `ETag`, and returns the image (`404` when absent, falling back to initials / `/assets/default-profile.svg` in the UI).
 5. Deleting a student deletes `StudentPhoto`, `Student`, and `User` inside the same transaction so orphaned photos never remain in MongoDB.
+
+### Campus Showcase Upload Workflow (Admin Gallery -> Student Cover)
+
+1. **Admin Upload (`POST /api/showcase`)**: `uploadShowcaseMiddleware` in `uploadMiddleware.js` stores up to 10 `images` (`5 MB` each, JPEG/PNG/WebP) in `SHOWCASE_UPLOAD_DIR` (`uploads/showcase`) using `crypto.randomUUID()` filenames; it is never statically exposed.
+2. **Server Guards**: `showcaseController.js` enforces a hard maximum of `12` stored `CampusImage` records (existing + incoming) and verifies image magic bytes on every uploaded file—deleting all files in the batch if any file fails (`415`) or exceeds the cap (`400`).
+3. **Management & Deletion**: Admin edits titles, `isActive`, and `sortOrder` via `PATCH /api/showcase/:id`. Deleting (`DELETE /api/showcase/:id`) deletes the document, clears matching `Student.coverImage` references back to `null`, and unlinks the file cleanly (`ENOENT` ignored).
+4. **Student Cover Picker (`PUT /api/students/profile/cover`)**: Students browse active showcase thumbnails via blob fetches (`GET /api/showcase/:id/image` with `Cache-Control: private, max-age=3600` & `ETag`) or choose the built-in Campus Skyline SVG (`coverImageId: null`). Inactive or missing covers resolve automatically to `coverImageId: null`.
 
 ---
 

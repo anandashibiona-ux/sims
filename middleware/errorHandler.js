@@ -33,7 +33,13 @@ function errorHandler(err, req, res, next) {
     if (err.code === 'LIMIT_FILE_SIZE') {
       return res.status(413).json({
         success: false,
-        message: 'Uploaded file exceeds the 2 MB maximum size limit.',
+        message: 'Uploaded file exceeds the maximum allowed size limit.',
+      });
+    }
+    if (err.code === 'LIMIT_FILE_COUNT' || err.code === 'LIMIT_UNEXPECTED_FILE') {
+      return res.status(400).json({
+        success: false,
+        message: 'Too many files uploaded in a single request.',
       });
     }
     return res.status(400).json({
