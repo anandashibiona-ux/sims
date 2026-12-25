@@ -73,17 +73,6 @@ async function cleanupUploadedFiles(files) {
   );
 }
 
-async function readMagicHeader(filePath) {
-  const handle = await fs.promises.open(filePath, 'r');
-  try {
-    const buf = Buffer.alloc(16);
-    const { bytesRead } = await handle.read(buf, 0, 16, 0);
-    return { buffer: buf, bytesRead };
-  } finally {
-    await handle.close();
-  }
-}
-
 function sanitizeUploadTitle(rawTitle, originalName) {
   let candidate = typeof rawTitle === 'string' ? rawTitle.trim() : '';
   if (!candidate && typeof originalName === 'string') {
@@ -169,7 +158,7 @@ const getCampusImageFile = asyncHandler(async (req, res) => {
     return res.status(400).json({ success: false, message: 'Invalid showcase image ID.' });
   }
 
-  const doc = await CampusImage.findById(id).lean();
+  const doc = await CampusImage.findById(id).select('+data').lean();
   if (!doc || (req.user.role !== 'admin' && !doc.isActive)) {
     return res.status(404).json({ success: false, message: 'Campus image not found.' });
   }
@@ -179,17 +168,34 @@ const getCampusImageFile = asyncHandler(async (req, res) => {
     return res.status(404).json({ success: false, message: 'Campus image file unavailable.' });
   }
 
-  let stat;
+  let stat = null;
   try {
     stat = await fs.promises.stat(fullPath);
   } catch (err) {
-    if (err.code === 'ENOENT') {
-      return res.status(404).json({ success: false, message: 'Campus image file not found.' });
-    }
-    throw err;
+    if (err.code !== 'ENOENT') throw err;
   }
 
-  const etag = `"showcase-${doc._id}-${Math.trunc(stat.mtimeMs)}-${doc.size}"`;
+  if (stat) {
+    const etag = `"showcase-${doc._id}-${Math.trunc(stat.mtimeMs)}-${doc.size}"`;
+    res.set('Content-Type', doc.mimeType);
+    res.set('Cache-Control', 'private, max-age=3600');
+    res.set('ETag', etag);
+
+    if (req.headers['if-none-match'] === etag) {
+      return res.status(304).end();
+    }
+
+    return res.status(200).sendFile(fullPath);
+  }
+
+  if (!doc.data) {
+    return res.status(404).json({ success: false, message: 'Campus image file not found.' });
+  }
+
+  const buffer = Buffer.isBuffer(doc.data)
+    ? doc.data
+    : Buffer.from(doc.data.buffer || doc.data);
+  const etag = `"showcase-${doc._id}-${buffer.length}"`;
   res.set('Content-Type', doc.mimeType);
   res.set('Cache-Control', 'private, max-age=3600');
   res.set('ETag', etag);
@@ -198,7 +204,8 @@ const getCampusImageFile = asyncHandler(async (req, res) => {
     return res.status(304).end();
   }
 
-  return res.status(200).sendFile(fullPath);
+  res.set('Content-Length', String(buffer.length));
+  return res.status(200).send(buffer);
 });
 
 /**
@@ -223,16 +230,18 @@ const uploadCampusImages = asyncHandler(async (req, res) => {
     });
   }
 
-  // Validate magic bytes of EVERY file before saving any document
+  // Validate magic bytes and buffer every file before saving any document
+  const fileBuffers = [];
   for (const file of files) {
-    const { buffer, bytesRead } = await readMagicHeader(file.path);
-    if (!hasValidImageMagicBytes(buffer, bytesRead, file.mimetype)) {
+    const buf = await fs.promises.readFile(file.path);
+    if (!hasValidImageMagicBytes(buf, buf.length, file.mimetype)) {
       await cleanupUploadedFiles(files);
       return res.status(415).json({
         success: false,
         message: 'Invalid file content. One or more files do not match JPEG, PNG, or WebP signatures.',
       });
     }
+    fileBuffers.push(buf);
   }
 
   const titles = parseOptionalTitles(req.body && req.body.titles);
@@ -244,6 +253,7 @@ const uploadCampusImages = asyncHandler(async (req, res) => {
     filePath: path.basename(file.filename || file.path),
     mimeType: file.mimetype,
     size: file.size,
+    data: fileBuffers[idx],
     isActive: true,
     sortOrder: baseOrder + idx,
     uploadedBy: req.user._id,

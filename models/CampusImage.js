@@ -24,6 +24,10 @@ const campusImageSchema = new mongoose.Schema({
     min: 1,
     max: 5 * 1024 * 1024,
   },
+  data: {
+    type: Buffer,
+    select: false,
+  },
   isActive: {
     type: Boolean,
     default: true,

@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const multer = require('multer');
 
@@ -18,8 +19,8 @@ const MAX_SHOWCASE_FILES_PER_REQUEST = 10;
 const storage = multer.memoryStorage();
 
 function resolveShowcaseUploadDir() {
-  const configured = (process.env.SHOWCASE_UPLOAD_DIR || 'uploads/showcase').trim();
-  const relOrAbs = configured || 'uploads/showcase';
+  const configured = (process.env.SHOWCASE_UPLOAD_DIR || '').trim();
+  const relOrAbs = configured || (process.env.VERCEL ? path.join(os.tmpdir(), 'sims-showcase') : 'uploads/showcase');
   return path.isAbsolute(relOrAbs)
     ? relOrAbs
     : path.resolve(process.cwd(), relOrAbs);
