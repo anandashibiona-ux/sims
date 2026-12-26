@@ -1,13 +1,22 @@
+/**
+ * Manages Admin Campus Showcase background covers (max 12), Partner Showcase marquee config,
+ * protected showcase image streaming, and user profile cover selection (User.coverImage).
+ */
 const fs = require('fs');
 const path = require('path');
 const mongoose = require('mongoose');
 const CampusImage = require('../models/CampusImage');
 const ShowcaseConfig = require('../models/ShowcaseConfig');
-const Student = require('../models/Student');
+const User = require('../models/User');
 const asyncHandler = require('../utils/asyncHandler');
-const { isPlainObject } = require('../utils/helpers');
-const { hasValidImageMagicBytes } = require('./fileController');
+const { isPlainObject, hasValidImageMagicBytes } = require('../utils/helpers');
 const { resolveShowcaseUploadDir } = require('../middleware/uploadMiddleware');
+
+async function resolveActiveCoverId(coverImageId) {
+  if (!coverImageId || !mongoose.isValidObjectId(coverImageId)) return null;
+  const exists = await CampusImage.exists({ _id: coverImageId, isActive: true });
+  return exists ? coverImageId : null;
+}
 
 const MAX_SHOWCASE_IMAGES = 12;
 const PARTNER_KEY = 'student_marquee';
@@ -127,11 +136,12 @@ const listCampusImages = asyncHandler(async (req, res) => {
 
   const docs = await CampusImage.find(filter)
     .sort({ sortOrder: 1, createdAt: 1 })
+    .limit(MAX_SHOWCASE_IMAGES)
     .lean();
 
   let usedByMap = null;
   if (isAdminAll && docs.length > 0) {
-    const counts = await Student.aggregate([
+    const counts = await User.aggregate([
       { $match: { coverImage: { $in: docs.map((d) => d._id) } } },
       { $group: { _id: '$coverImage', count: { $sum: 1 } } },
     ]);
@@ -350,7 +360,7 @@ const deleteCampusImage = asyncHandler(async (req, res) => {
     return res.status(404).json({ success: false, message: 'Campus showcase image not found.' });
   }
 
-  await Student.updateMany({ coverImage: id }, { $set: { coverImage: null } });
+  await User.updateMany({ coverImage: id }, { $set: { coverImage: null } });
 
   const fullPath = resolveSafeShowcasePath(deleted.filePath);
   if (fullPath) {
@@ -480,6 +490,64 @@ const updateShowcase = asyncHandler(async (req, res) => {
   });
 });
 
+/**
+ * PUT /api/auth/profile/cover and PUT /api/students/profile/cover
+ * Updates User.coverImage (single source of truth for all user roles) or resets to null.
+ */
+const updateCover = asyncHandler(async (req, res) => {
+  if (!isPlainObject(req.body)) {
+    return res.status(400).json({
+      success: false,
+      message: 'Validation failed',
+      errors: { body: 'Invalid request body' },
+    });
+  }
+
+  const keys = Object.keys(req.body);
+  if (keys.some((k) => k !== 'coverImageId') || req.body.coverImageId === undefined) {
+    return res.status(400).json({
+      success: false,
+      message: 'Validation failed',
+      errors: { coverImageId: 'Provide coverImageId (valid ID or null)' },
+    });
+  }
+
+  const { coverImageId } = req.body;
+  let nextCoverId = null;
+
+  if (coverImageId !== null) {
+    if (typeof coverImageId !== 'string' || !mongoose.isValidObjectId(coverImageId)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid cover image ID.',
+        errors: { coverImageId: 'Must be a valid showcase image ID or null' },
+      });
+    }
+    const imageDoc = await CampusImage.findOne({
+      _id: coverImageId,
+      isActive: true,
+    })
+      .select('_id')
+      .lean();
+    if (!imageDoc) {
+      return res.status(400).json({
+        success: false,
+        message: 'Selected cover image does not exist or is inactive.',
+        errors: { coverImageId: 'Selected cover image is unavailable' },
+      });
+    }
+    nextCoverId = imageDoc._id;
+  }
+
+  await User.updateOne({ _id: req.user._id }, { $set: { coverImage: nextCoverId } });
+
+  return res.status(200).json({
+    success: true,
+    message: nextCoverId ? 'Profile cover updated' : 'Profile cover reset to default',
+    data: { coverImageId: nextCoverId },
+  });
+});
+
 module.exports = {
   listCampusImages,
   getCampusImageFile,
@@ -488,5 +556,6 @@ module.exports = {
   deleteCampusImage,
   getShowcase,
   updateShowcase,
-  MAX_SHOWCASE_IMAGES,
+  updateCover,
+  resolveActiveCoverId,
 };

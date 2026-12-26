@@ -1,3 +1,7 @@
+/**
+ * Mongoose model storing student profile portrait buffers directly in MongoDB.
+ * Linked 1-to-1 with Student; read/updated by controllers/fileController.js.
+ */
 const mongoose = require('mongoose');
 
 const studentPhotoSchema = new mongoose.Schema({

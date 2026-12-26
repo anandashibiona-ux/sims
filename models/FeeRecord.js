@@ -1,3 +1,7 @@
+/**
+ * Mongoose model for student fee invoices, payment submissions, and receipts.
+ * Managed by Admin and submitted for verification by students via campusController.
+ */
 const mongoose = require('mongoose');
 
 const feeRecordSchema = new mongoose.Schema({

@@ -38,6 +38,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     buildEmptyState,
     initHeaderMenus,
     initCommandPalette,
+    mountCoverSystem,
+    wireUserPhotoUpload,
   } = window.CampusUI;
 
   const VIEW_MODE_KEY =
@@ -139,7 +141,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   let viewMode = 'table';
   try {
     if (localStorage.getItem(VIEW_MODE_KEY) === 'cards') viewMode = 'cards';
-  } catch (_) {}
+  } catch (_) { /* ignore storage */ }
 
   const annFilter = { audience: '', search: '' };
   const state = {
@@ -167,7 +169,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function setViewMode(mode) {
     viewMode = mode === 'cards' ? 'cards' : 'table';
-    try { localStorage.setItem(VIEW_MODE_KEY, viewMode); } catch (_) {}
+    try { localStorage.setItem(VIEW_MODE_KEY, viewMode); } catch (_) { /* ignore storage */ }
     updateViewModeUI();
     renderStudentsView(currentPageItems);
   }
@@ -206,14 +208,99 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   });
 
+  let currentUserPhotoUrl = null;
+  const facCoverCtrl = mountCoverSystem({
+    skylineContainers: [
+      document.getElementById('facProfileSkylineWrap'),
+      document.getElementById('facHeroSkylineWrap'),
+    ],
+    coverImgEls: [
+      document.getElementById('facProfileCoverImg'),
+      document.getElementById('facHeroCoverImg'),
+    ],
+    skeletonEl: document.getElementById('facProfileCoverSkeleton'),
+    openBtns: [
+      document.getElementById('facChangeCoverBtn'),
+    ],
+    modalBackdrop: document.getElementById('coverPickerBackdrop'),
+    modalEl: document.getElementById('coverPickerModal'),
+    closeBtns: [
+      document.getElementById('closeCoverModalBtn'),
+      document.getElementById('cancelCoverBtn'),
+    ],
+    applyBtn: document.getElementById('applyCoverBtn'),
+    radioGrid: document.getElementById('coverRadioGrid'),
+    emptyMsg: document.getElementById('coverEmptyMsg'),
+    previewImg: document.getElementById('coverPreviewImg'),
+    previewSkylineWrap: document.getElementById('coverPreviewSkylineWrap'),
+    previewLabel: document.getElementById('coverPreviewLabel'),
+    apiRequest,
+    fetchCachedPhoto,
+    showToast,
+    setButtonLoading,
+    endpointPutCover: '/api/auth/profile/cover',
+    getCurrentCoverId: () => currentUser?.coverImageId || '',
+    onCoverUpdated: (nextId) => { if (currentUser) currentUser.coverImageId = nextId || null; },
+    prefix: 'fac',
+  });
+
+  function renderAllFacultyAvatars(user) {
+    const opts = { name: user.name, photoUrl: currentUserPhotoUrl };
+    renderAvatar(document.getElementById('headerAvatarWrap'), { ...opts, sizeClass: 'avatar-sm' });
+    renderAvatar(document.getElementById('heroAvatarWrap'), { ...opts, sizeClass: 'avatar-lg', ring: true });
+    renderAvatar(document.getElementById('facCoverAvatarWrap'), { ...opts, sizeClass: 'avatar-xl', ring: true });
+    renderAvatar(document.getElementById('facProfAvatarWrap'), { ...opts, sizeClass: 'avatar-lg', ring: true });
+    renderAvatar(document.getElementById('facIdCardAvatarWrap'), { ...opts, sizeClass: 'avatar-lg', ring: true });
+  }
+
+  async function loadFacultyPortrait() {
+    if (!currentUser || !currentUser.hasPhoto) {
+      currentUserPhotoUrl = null;
+      if (currentUser) renderAllFacultyAvatars(currentUser);
+      return;
+    }
+    try {
+      currentUserPhotoUrl = await fetchCachedPhoto('/api/auth/profile/photo');
+    } catch (_) {
+      currentUserPhotoUrl = null;
+    }
+    renderAllFacultyAvatars(currentUser);
+  }
+
+  wireUserPhotoUpload({
+    inputEl: document.getElementById('facPhotoInput'),
+    triggerBtns: [
+      document.getElementById('facCoverCameraBtn'),
+    ],
+    apiRequest,
+    clearPhotoCache,
+    showToast,
+    onUploaded: async () => {
+      if (currentUser) currentUser.hasPhoto = true;
+      await loadFacultyPortrait();
+    },
+  });
+
   function hydrateFacultyIdentity(user) {
     currentUser = user;
     document.getElementById('headerUserName').textContent = getGreetingName(user.name);
     document.getElementById('menuUserName').textContent = user.name;
     document.getElementById('facultyHeroHeading').textContent = user.name;
     document.getElementById('facultyEmail').textContent = user.email;
-    renderAvatar(document.getElementById('headerAvatarWrap'), { name: user.name, sizeClass: 'avatar-sm' });
-    renderAvatar(document.getElementById('heroAvatarWrap'), { name: user.name, sizeClass: 'avatar-lg', ring: true });
+    renderAllFacultyAvatars(user);
+
+    const coverName = document.getElementById('facCoverName');
+    if (coverName) {
+      coverName.textContent = user.name;
+      const statusStr = user.isActive ? 'Active' : 'Inactive';
+      const covStatus = document.getElementById('facCoverStatusBadge');
+      if (covStatus) {
+        covStatus.textContent = statusStr;
+        covStatus.className = `badge ${user.isActive ? 'badge-active' : 'badge-inactive'}`;
+      }
+      const covMail = document.getElementById('facCoverEmailText');
+      if (covMail) covMail.textContent = user.email;
+    }
 
     const profName = document.getElementById('facProfName');
     if (profName) {
@@ -225,7 +312,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       const statusBadge = document.getElementById('facProfStatusBadge');
       statusBadge.textContent = statusStr;
       statusBadge.className = `badge ${user.isActive ? 'badge-active' : 'badge-inactive'}`;
-      renderAvatar(document.getElementById('facProfAvatarWrap'), { name: user.name, sizeClass: 'avatar-lg', ring: true });
 
       document.getElementById('facIdCardName').textContent = user.name;
       document.getElementById('facIdCardEmail').textContent = user.email;
@@ -233,7 +319,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       const idTag = document.getElementById('facIdCardStatusTag');
       idTag.textContent = statusStr;
       idTag.className = `badge ${user.isActive ? 'badge-active' : 'badge-inactive'}`;
-      renderAvatar(document.getElementById('facIdCardAvatarWrap'), { name: user.name, sizeClass: 'avatar-lg', ring: true });
 
       const qrWrap = document.getElementById('facultyIdQrWrap');
       if (qrWrap && window.SIMSQr) {
@@ -318,6 +403,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
   document.getElementById('heroProfileBtn')?.addEventListener('click', () => switchTab('profile'));
   document.getElementById('facProfCopyEmailBtn')?.addEventListener('click', () => {
+    if (currentUser) copyToClipboard(currentUser.email, 'Faculty email copied');
+  });
+  document.getElementById('facCoverCopyEmailBtn')?.addEventListener('click', () => {
     if (currentUser) copyToClipboard(currentUser.email, 'Faculty email copied');
   });
   document.getElementById('facProfChangePwBtn')?.addEventListener('click', () => {
@@ -751,6 +839,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
 
+    const frag = document.createDocumentFragment();
     items.forEach((student) => {
       const sid = student.id || student._id;
       const avWrap = dom('span');
@@ -779,8 +868,9 @@ document.addEventListener('DOMContentLoaded', async () => {
           dom('button', { type: 'button', className: 'btn btn-secondary btn-sm', text: 'View', on: { click: () => openStudentDrawer(sid) } })
         )
       );
-      tableBody.appendChild(tr);
+      frag.appendChild(tr);
     });
+    tableBody.appendChild(frag);
   }
 
   function renderStudentsCards(items) {
@@ -852,7 +942,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
+  let studentsAbort = null;
+
   async function loadStudents() {
+    if (studentsAbort) studentsAbort.abort();
+    const controller = new AbortController();
+    studentsAbort = controller;
     tableSkeleton.classList.remove('hidden');
     facTableWrap.classList.add('is-loading');
     renderFilterChips();
@@ -864,7 +959,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (state.isActive) params.set('isActive', state.isActive);
 
     try {
-      const res = await apiRequest(`/api/students?${params.toString()}`);
+      const res = await apiRequest(`/api/students?${params.toString()}`, { signal: controller.signal });
       const { items, page, limit, total } = res.data;
       Object.assign(state, { page, limit, total });
       currentPageItems = items || [];
@@ -894,10 +989,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       renderPaginationNums(facPageNumbers, page, totalPages, (p) => { state.page = p; loadStudents(); });
       renderStudentsView(currentPageItems);
     } catch (err) {
+      if (err && err.name === 'AbortError') return;
       showToast(err.message || 'Failed to load students.', 'error');
     } finally {
-      tableSkeleton.classList.add('hidden');
-      facTableWrap.classList.remove('is-loading');
+      if (studentsAbort === controller) {
+        studentsAbort = null;
+        tableSkeleton.classList.add('hidden');
+        facTableWrap.classList.remove('is-loading');
+      }
     }
   }
 
@@ -1144,7 +1243,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     state.department = departmentInput.value.trim();
     state.page = 1;
     loadStudents();
-  }, 260);
+  }, 250);
   searchInput.addEventListener('input', debouncedSearch);
   departmentInput.addEventListener('input', debouncedSearch);
 
@@ -1235,7 +1334,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     syncQuickYearPills();
     syncSortHeaders();
-    await Promise.all([loadStudents(), loadAnnouncements(), loadFacultyMentorship()]);
+    await Promise.all([
+      loadFacultyPortrait(),
+      facCoverCtrl.applyCover(authData.user?.coverImageId || null),
+      loadStudents(),
+      loadAnnouncements(),
+      loadFacultyMentorship(),
+    ]);
   } catch (err) {
     loadingSkeleton.textContent = err.message || 'Failed to load faculty portal.';
   }

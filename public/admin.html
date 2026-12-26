@@ -7,7 +7,7 @@
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
   <link rel="preload" href="/assets/fonts/Inter-Variable.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/assets/fonts/JetBrainsMono-Variable.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/style.css?v=20261225c" />
 </head>
 <body data-app="admin">
   <a href="#mainContent" class="skip-link">Skip to admin workspace</a>
@@ -474,6 +474,14 @@
           </div>
 
           <article class="card">
+            <div class="cmd-toolbar-bar">
+              <div id="stuStatusSegmented" class="segmented" role="tablist" aria-label="Quick filter students by status">
+                <button type="button" class="seg-btn active" data-stustatus="" role="tab" aria-selected="true">All Students</button>
+                <button type="button" class="seg-btn" data-stustatus="true" role="tab" aria-selected="false">Active</button>
+                <button type="button" class="seg-btn" data-stustatus="false" role="tab" aria-selected="false">Inactive</button>
+              </div>
+              <span class="card-subtitle">1-click status filter synced with query parameters</span>
+            </div>
             <form id="studentFilterForm" class="toolbar" novalidate>
               <div class="toolbar-field">
                 <label for="stuSearchInput">Search (/)</label>
@@ -1704,6 +1712,37 @@
             </div>
           </div>
 
+          <div id="admProfileCoverCard" class="profile-cover-card">
+            <div id="admProfileCoverBanner" class="profile-cover">
+              <div id="admCoverSkylineWrap" class="cover-skyline-wrap" aria-hidden="true"></div>
+              <img id="admProfileCoverImg" class="profile-cover-photo" alt="Admin profile cover photo" />
+              <div id="admCoverSkeleton" class="cover-skeleton hidden" aria-hidden="true"></div>
+              <div class="cover-scrim" aria-hidden="true"></div>
+              <button type="button" id="admChangeCoverBtn" class="cover-change-btn" aria-label="Choose profile cover">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#pencil"></use></svg>
+              </button>
+            </div>
+            <div class="profile-cover-body">
+              <div class="profile-cover-id">
+                <div class="profile-avatar-anchor">
+                  <div id="admCoverAvatarWrap"></div>
+                  <button type="button" id="admCoverCameraBtn" class="avatar-cam-btn" aria-label="Upload or replace admin photo">
+                    <svg class="icon icon-xs" aria-hidden="true"><use href="/assets/icons.svg#camera"></use></svg>
+                  </button>
+                  <input type="file" id="admPhotoInput" class="hidden" accept="image/jpeg,image/png,image/webp" aria-label="Upload admin profile photo file" />
+                </div>
+                <div>
+                  <h2 id="admCoverName" class="profile-cover-name">-</h2>
+                  <div class="profile-cover-pills">
+                    <span class="badge badge-admin">Administrator</span>
+                    <span id="admCoverStatusBadge" class="badge badge-active">Active</span>
+                    <span id="admCoverEmailText" class="pill-chip mono">-</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div class="portal-profile-grid">
             <div class="profile-col-stack">
               <article class="card">
@@ -2417,6 +2456,35 @@
     </div>
   </div>
 
+  <!-- Cover Picker Modal -->
+  <div id="coverPickerBackdrop" class="backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="coverModalTitle">
+    <div id="coverPickerModal" class="modal cover-picker-modal">
+      <div class="modal-header">
+        <div>
+          <h3 id="coverModalTitle" class="modal-title">Choose your cover</h3>
+          <p class="card-subtitle">Select an active Campus Showcase photo or keep the default illustration</p>
+        </div>
+        <button type="button" id="coverModalCloseBtn" class="icon-btn" aria-label="Close">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#x"></use></svg>
+        </button>
+      </div>
+      <div class="cover-preview-stage">
+        <div id="coverPreviewSkyline" class="cover-skyline-wrap" aria-hidden="true"></div>
+        <img id="coverPreviewImg" class="profile-cover-photo" alt="Selected cover preview" />
+        <div class="cover-scrim" aria-hidden="true"></div>
+        <div id="coverPreviewLabel" class="cover-preview-caption">Default SIMS Campus Skyline</div>
+      </div>
+      <div id="coverEmptyState" class="card-subtitle hidden section-gap">
+        No campus photos yet. Upload photos in Campus Showcase first to select a cover.
+      </div>
+      <div id="coverRadioGrid" class="cover-radio-grid section-gap" role="radiogroup" aria-label="Cover options"></div>
+      <div class="modal-footer">
+        <button type="button" id="coverCancelBtn" class="btn btn-secondary">Cancel</button>
+        <button type="button" id="applyCoverBtn" class="btn btn-primary"><span class="btn-label">Apply</span></button>
+      </div>
+    </div>
+  </div>
+
   <!-- Command Palette -->
   <div id="cmdPaletteBackdrop" class="backdrop hidden" role="dialog" aria-modal="true" aria-label="Command palette">
     <div id="cmdPaletteModal" class="modal cmd-modal">
@@ -2442,10 +2510,10 @@
     SIMS Command Center &middot; Administrative Console
   </footer>
 
-  <script src="/js/config.js"></script>
-  <script src="/js/api.js"></script>
-  <script src="/js/ui.js"></script>
-  <script src="/js/qr.js"></script>
-  <script src="/js/admin.js"></script>
+  <script src="/js/config.js" defer></script>
+  <script src="/js/api.js" defer></script>
+  <script src="/js/ui.js" defer></script>
+  <script src="/js/qr.js" defer></script>
+  <script src="/js/admin.js" defer></script>
 </body>
 </html>

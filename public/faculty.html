@@ -7,7 +7,7 @@
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
   <link rel="preload" href="/assets/fonts/PlusJakartaSans-Variable.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/assets/fonts/Inter-Variable.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/style.css?v=20261225c" />
 </head>
 <body data-app="student">
   <a href="#mainContent" class="skip-link">Skip to faculty portal</a>
@@ -98,7 +98,12 @@
     <div id="facultyContent" class="hidden">
       <datalist id="facDeptDatalist"></datalist>
 
-      <section class="hero-banner compact" aria-labelledby="facultyHeroHeading">
+      <section id="facultyHeroBanner" class="hero-banner compact" aria-labelledby="facultyHeroHeading">
+        <div id="facHeroCoverLayer" class="hero-cover-layer" aria-hidden="true">
+          <div id="facHeroSkylineWrap" class="cover-skyline-wrap"></div>
+          <img id="facHeroCoverImg" class="profile-cover-photo hidden" alt="" />
+          <div class="cover-scrim hero-scrim"></div>
+        </div>
         <span class="hero-orb hero-orb-1" aria-hidden="true"></span>
         <span class="hero-orb hero-orb-2" aria-hidden="true"></span>
         <div class="hero-inner">
@@ -470,9 +475,45 @@
       </section>
 
       <!-- Faculty Profile & Digital ID Panel -->
-      <section id="profilePanel" class="hidden portal-profile-grid" role="tabpanel" aria-labelledby="tabProfileBtn">
-        <div class="profile-col-stack">
-          <article class="card">
+      <section id="profilePanel" class="hidden admin-stack" role="tabpanel" aria-labelledby="tabProfileBtn">
+        <div id="facProfileCoverCard" class="profile-cover-card">
+          <div id="facProfileCoverBanner" class="profile-cover">
+            <div id="facProfileSkylineWrap" class="cover-skyline-wrap" aria-hidden="true"></div>
+            <img id="facProfileCoverImg" class="profile-cover-photo hidden" alt="Faculty profile cover" />
+            <div id="facProfileCoverSkeleton" class="cover-skeleton hidden" aria-hidden="true"></div>
+            <div class="cover-scrim" aria-hidden="true"></div>
+            <button type="button" id="facChangeCoverBtn" class="cover-change-btn" aria-label="Change cover" data-tooltip="Choose cover">
+              <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#pencil"></use></svg>
+            </button>
+          </div>
+          <div class="profile-cover-body">
+            <div class="profile-cover-id">
+              <div class="profile-avatar-anchor">
+                <div id="facCoverAvatarWrap"></div>
+                <button type="button" id="facCoverCameraBtn" class="avatar-cam-btn" aria-label="Upload profile photo" data-tooltip="Change photo">
+                  <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#camera"></use></svg>
+                </button>
+                <input type="file" id="facPhotoInput" class="hidden" accept="image/jpeg,image/png,image/webp" />
+              </div>
+              <div>
+                <h2 id="facCoverName" class="profile-cover-name">-</h2>
+                <div class="profile-cover-pills">
+                  <span class="badge badge-faculty">Faculty Mentor</span>
+                  <span id="facCoverStatusBadge" class="badge badge-active">Active</span>
+                  <button type="button" id="facCoverCopyEmailBtn" class="copy-chip" aria-label="Copy faculty email">
+                    <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#mail"></use></svg>
+                    <span id="facCoverEmailText">-</span>
+                    <svg class="icon icon-sm" aria-hidden="true"><use href="/assets/icons.svg#copy"></use></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="portal-profile-grid">
+          <div class="profile-col-stack">
+            <article class="card">
             <div class="modal-header">
               <div class="cmd-head-with-icon">
                 <span class="tile tile-sm tile-violet" aria-hidden="true">
@@ -610,6 +651,7 @@
             </div>
           </div>
         </article>
+        </div>
       </section>
     </div>
   </main>
@@ -799,6 +841,33 @@
     </div>
   </div>
 
+  <!-- Choose Your Cover Modal -->
+  <div id="coverPickerBackdrop" class="backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="coverPickerTitle">
+    <div id="coverPickerModal" class="modal cover-picker-modal">
+      <div class="modal-header">
+        <div>
+          <h2 id="coverPickerTitle" class="card-title">Choose your cover</h2>
+          <p class="card-subtitle">Select an official campus backdrop for your profile header</p>
+        </div>
+        <button type="button" id="closeCoverModalBtn" class="icon-btn" aria-label="Close cover picker">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#x"></use></svg>
+        </button>
+      </div>
+      <div id="coverPreviewStage" class="cover-preview-stage">
+        <div id="coverPreviewSkylineWrap" class="cover-skyline-wrap" aria-hidden="true"></div>
+        <img id="coverPreviewImg" class="profile-cover-photo hidden" alt="Selected cover preview" />
+        <div class="cover-scrim" aria-hidden="true"></div>
+        <span id="coverPreviewLabel" class="cover-preview-caption">Default &middot; Campus Skyline</span>
+      </div>
+      <p id="coverEmptyMsg" class="card-subtitle hidden section-gap">No campus photos yet. Your admin will add some soon.</p>
+      <div id="coverRadioGrid" class="cover-radio-grid section-gap" role="radiogroup" aria-label="Available cover photos"></div>
+      <div class="modal-footer">
+        <button type="button" id="cancelCoverBtn" class="btn btn-secondary">Cancel</button>
+        <button type="button" id="applyCoverBtn" class="btn btn-primary"><span class="btn-label">Apply</span></button>
+      </div>
+    </div>
+  </div>
+
   <!-- Command Palette -->
   <div id="cmdPaletteBackdrop" class="backdrop hidden" role="dialog" aria-modal="true" aria-label="Command palette">
     <div id="cmdPaletteModal" class="modal cmd-modal">
@@ -824,10 +893,10 @@
     SIMS &middot; Faculty Portal
   </footer>
 
-  <script src="/js/config.js"></script>
-  <script src="/js/api.js"></script>
-  <script src="/js/ui.js"></script>
-  <script src="/js/qr.js"></script>
-  <script src="/js/faculty.js"></script>
+  <script src="/js/config.js" defer></script>
+  <script src="/js/api.js" defer></script>
+  <script src="/js/ui.js" defer></script>
+  <script src="/js/qr.js" defer></script>
+  <script src="/js/faculty.js" defer></script>
 </body>
 </html>

@@ -1,3 +1,7 @@
+/**
+ * Builds Node.js Readable and Transform streams for CSV exports of student data.
+ * Called by controllers/adminController.js to stream rows with formula escaping.
+ */
 const { Readable, Transform } = require('stream');
 
 const CSV_COLUMNS = [
@@ -125,9 +129,6 @@ function createCsvTransformStream() {
 }
 
 module.exports = {
-  CSV_COLUMNS,
-  formatCsvCell,
-  recordToCsvRow,
   createCursorReadable,
   createCsvTransformStream,
 };

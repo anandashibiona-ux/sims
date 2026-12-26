@@ -1,3 +1,7 @@
+/**
+ * Configures Multer file upload middlewares for profile photos (memory),
+ * campus showcase images (disk), and bulk CSV imports with size/type guards.
+ */
 const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
@@ -28,13 +32,11 @@ function resolveShowcaseUploadDir() {
 
 const showcaseStorage = multer.diskStorage({
   destination: (req, file, cb) => {
-    try {
-      const dir = resolveShowcaseUploadDir();
-      fs.mkdirSync(dir, { recursive: true });
-      cb(null, dir);
-    } catch (err) {
-      cb(err);
-    }
+    const dir = resolveShowcaseUploadDir();
+    fs.promises
+      .mkdir(dir, { recursive: true })
+      .then(() => cb(null, dir))
+      .catch((err) => cb(err));
   },
   filename: (req, file, cb) => {
     const ext = ALLOWED_MIME_EXTENSIONS[file.mimetype] || '.bin';
@@ -103,9 +105,4 @@ module.exports = {
   uploadShowcaseMiddleware,
   uploadResultsCsvMiddleware,
   resolveShowcaseUploadDir,
-  ALLOWED_MIME_EXTENSIONS,
-  MAX_PHOTO_BYTES,
-  MAX_SHOWCASE_BYTES,
-  MAX_RESULTS_CSV_BYTES,
-  MAX_SHOWCASE_FILES_PER_REQUEST,
 };

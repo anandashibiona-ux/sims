@@ -1,5 +1,6 @@
 /**
- * Return a consistent 404 JSON response for unmatched API/server routes.
+ * Express fallback middleware returning a consistent 404 JSON payload
+ * for unmatched API or static routes. Wired at the end of server.js.
  */
 function notFoundHandler(req, res) {
   res.status(404).json({

@@ -1,5 +1,6 @@
 /**
- * Restrict route access to specific user roles (admin, faculty, student).
+ * Role authorization middleware factory allowing only specified roles on a route.
+ * Runs after authMiddleware and enforces RBAC across routes/*.js.
  */
 function allowRoles(...roles) {
   const allowed = roles.map((r) => String(r).toLowerCase());

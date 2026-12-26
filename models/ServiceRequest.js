@@ -1,3 +1,7 @@
+/**
+ * Mongoose model tracking student campus service requests (certificates, passes).
+ * Created/cancelled by students and reviewed by Admin via campusController.js.
+ */
 const mongoose = require('mongoose');
 
 const serviceRequestSchema = new mongoose.Schema({

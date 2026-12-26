@@ -39,6 +39,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     renderAnnouncementCard,
     renderActivityRows,
     renderShowcaseMarquee,
+    mountCoverSystem,
+    wireUserPhotoUpload,
     createFocusTrap,
     markAnnouncementsSeen,
     buildEmptyState,
@@ -254,7 +256,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const secLogState = { page: 1, limit: 15, total: 0, status: '', days: '14', search: '' };
   const userState = { page: 1, limit: 10, total: 0, search: '', role: '', isActive: '' };
 
-  try { compactMode = localStorage.getItem(DENSITY_KEY) === 'compact'; } catch (_) {}
+  try { compactMode = localStorage.getItem(DENSITY_KEY) === 'compact'; } catch (_) { /* ignore storage */ }
   if (stuTableWrap && compactMode) {
     stuTableWrap.classList.add('table-compact');
     if (densityLabel) densityLabel.textContent = 'Comfortable';
@@ -354,7 +356,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const collapsed = localStorage.getItem(SIDEBAR_KEY) === 'true';
       adminSidebar.classList.toggle('collapsed', collapsed);
       sidebarToggleBtn.setAttribute('aria-expanded', String(!collapsed));
-    } catch (_) {}
+    } catch (_) { /* ignore storage */ }
   }
   loadSidebarState();
 
@@ -373,7 +375,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     const collapsed = adminSidebar.classList.toggle('collapsed');
     sidebarToggleBtn.setAttribute('aria-expanded', String(!collapsed));
-    try { localStorage.setItem(SIDEBAR_KEY, String(collapsed)); } catch (_) {}
+    try { localStorage.setItem(SIDEBAR_KEY, String(collapsed)); } catch (_) { /* ignore storage */ }
   });
   sidebarBackdrop.addEventListener('click', closeMobileSidebar);
 
@@ -509,6 +511,76 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
+  let currentAdminPhotoUrl = null;
+  let currentAdminCoverId = null;
+
+  function renderAllAdminAvatars(admin = currentAdmin) {
+    if (!admin) return;
+    const opts = { name: admin.name, photoUrl: currentAdminPhotoUrl };
+    renderAvatar(document.getElementById('headerAvatarWrap'), { ...opts, sizeClass: 'avatar-sm' });
+    renderAvatar(document.getElementById('sidebarAvatarWrap'), { ...opts, sizeClass: 'avatar-sm' });
+    const covAv = document.getElementById('admCoverAvatarWrap');
+    if (covAv) renderAvatar(covAv, { ...opts, sizeClass: 'avatar-xl', ring: true });
+    const profAv = document.getElementById('admProfAvatarWrap');
+    if (profAv) renderAvatar(profAv, { ...opts, sizeClass: 'avatar-lg', ring: true });
+    const idAv = document.getElementById('admIdCardAvatarWrap');
+    if (idAv) renderAvatar(idAv, { ...opts, sizeClass: 'avatar-lg', ring: true });
+  }
+
+  async function loadAdminPortrait(user) {
+    if (!user?.hasPhoto) {
+      currentAdminPhotoUrl = null;
+      renderAllAdminAvatars(user);
+      return;
+    }
+    const ver = user.photoUpdatedAt ? encodeURIComponent(user.photoUpdatedAt) : Date.now();
+    const url = await fetchCachedPhoto(`/api/auth/profile/photo?v=${ver}`);
+    currentAdminPhotoUrl = url || null;
+    renderAllAdminAvatars(user);
+  }
+
+  const admCoverCtrl = mountCoverSystem({
+    skylineContainers: [document.getElementById('admCoverSkylineWrap')],
+    coverImgEls: [document.getElementById('admProfileCoverImg')],
+    skeletonEl: document.getElementById('admCoverSkeleton'),
+    openBtns: [document.getElementById('admChangeCoverBtn')],
+    modalBackdrop: document.getElementById('coverPickerBackdrop'),
+    modalEl: document.getElementById('coverPickerModal'),
+    closeBtns: [document.getElementById('coverModalCloseBtn'), document.getElementById('coverCancelBtn')],
+    applyBtn: document.getElementById('applyCoverBtn'),
+    radioGrid: document.getElementById('coverRadioGrid'),
+    emptyMsg: document.getElementById('coverEmptyState'),
+    previewImg: document.getElementById('coverPreviewImg'),
+    previewSkylineWrap: document.getElementById('coverPreviewSkyline'),
+    previewLabel: document.getElementById('coverPreviewLabel'),
+    apiRequest,
+    fetchCachedPhoto,
+    showToast,
+    setButtonLoading,
+    endpointPutCover: '/api/auth/profile/cover',
+    getCurrentCoverId: () => currentAdminCoverId,
+    onCoverUpdated: (nextId) => {
+      currentAdminCoverId = nextId || null;
+      if (currentAdmin) currentAdmin.coverImageId = currentAdminCoverId;
+    },
+    prefix: 'admCoverPicker',
+  });
+
+  wireUserPhotoUpload({
+    inputEl: document.getElementById('admPhotoInput'),
+    triggerBtns: [document.getElementById('admCoverCameraBtn')],
+    apiRequest,
+    clearPhotoCache,
+    showToast,
+    onUploaded: async (data) => {
+      if (currentAdmin) {
+        currentAdmin.hasPhoto = Boolean(data?.hasPhoto ?? true);
+        currentAdmin.photoUpdatedAt = data?.photoUpdatedAt || new Date().toISOString();
+      }
+      await loadAdminPortrait(currentAdmin);
+    },
+  });
+
   function hydrateAdminIdentity(admin) {
     currentAdmin = admin;
     const firstName = getGreetingName(admin.name || 'Admin');
@@ -519,8 +591,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('menuUserName').textContent = admin.name;
     document.getElementById('menuUserEmail').textContent = `${admin.role} · ${admin.email}`;
     document.getElementById('sidebarUserName').textContent = admin.name;
-    renderAvatar(document.getElementById('headerAvatarWrap'), { name: admin.name, sizeClass: 'avatar-sm' });
-    renderAvatar(document.getElementById('sidebarAvatarWrap'), { name: admin.name, sizeClass: 'avatar-sm' });
 
     const profName = document.getElementById('admProfName');
     if (profName) {
@@ -532,7 +602,16 @@ document.addEventListener('DOMContentLoaded', async () => {
       const statusBadge = document.getElementById('admProfStatusBadge');
       statusBadge.textContent = statusStr;
       statusBadge.className = `badge ${admin.isActive ? 'badge-active' : 'badge-inactive'}`;
-      renderAvatar(document.getElementById('admProfAvatarWrap'), { name: admin.name, sizeClass: 'avatar-lg', ring: true });
+
+      const covName = document.getElementById('admCoverName');
+      if (covName) covName.textContent = admin.name;
+      const covEmail = document.getElementById('admCoverEmailText');
+      if (covEmail) covEmail.textContent = admin.email;
+      const covStatus = document.getElementById('admCoverStatusBadge');
+      if (covStatus) {
+        covStatus.textContent = statusStr;
+        covStatus.className = `badge ${admin.isActive ? 'badge-active' : 'badge-inactive'}`;
+      }
 
       document.getElementById('admIdCardName').textContent = admin.name;
       document.getElementById('admIdCardEmail').textContent = admin.email;
@@ -540,7 +619,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       const idTag = document.getElementById('admIdCardStatusTag');
       idTag.textContent = statusStr;
       idTag.className = `badge ${admin.isActive ? 'badge-active' : 'badge-inactive'}`;
-      renderAvatar(document.getElementById('admIdCardAvatarWrap'), { name: admin.name, sizeClass: 'avatar-lg', ring: true });
 
       const qrWrap = document.getElementById('adminIdQrWrap');
       if (qrWrap && window.SIMSQr) {
@@ -556,6 +634,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         qrWrap.appendChild(window.SIMSQr.renderSvgElement(qrText, { label: `QR code for ${admin.name}` }));
       }
     }
+    renderAllAdminAvatars(admin);
   }
 
   const admProfileForm = document.getElementById('admProfileForm');
@@ -784,6 +863,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     userState.role = roleVal;
     userState.page = 1;
     loadUsers();
+  });
+  const syncStuStatusSegmented = wireSegmented('#stuStatusSegmented .seg-btn', 'stustatus', (statusVal) => {
+    studentState.isActive = statusVal;
+    if (studentFilterForm.isActive) studentFilterForm.isActive.value = statusVal;
+    studentState.page = 1;
+    loadStudents();
   });
   const syncSecLogSegmented = wireSegmented('#secLogSegmented .seg-btn', 'lstatus', (statusVal) => {
     secLogState.status = statusVal;
@@ -1434,7 +1519,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       { label: 'Search', val: studentState.search, clear: () => { studentState.search = ''; studentFilterForm.search.value = ''; } },
       { label: 'Dept', val: studentState.department, clear: () => { studentState.department = ''; studentFilterForm.department.value = ''; } },
       { label: 'Year', val: studentState.year ? `Year ${studentState.year}` : '', clear: () => { studentState.year = ''; studentFilterForm.year.value = ''; } },
-      { label: 'Status', val: studentState.isActive === 'true' ? 'Active' : studentState.isActive === 'false' ? 'Inactive' : '', clear: () => { studentState.isActive = ''; studentFilterForm.isActive.value = ''; } },
+      { label: 'Status', val: studentState.isActive === 'true' ? 'Active' : studentState.isActive === 'false' ? 'Inactive' : '', clear: () => { studentState.isActive = ''; studentFilterForm.isActive.value = ''; syncStuStatusSegmented(''); } },
     ].filter((f) => Boolean(f.val));
 
     activeFilters.forEach((f) => {
@@ -1470,6 +1555,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
 
+    const frag = document.createDocumentFragment();
     items.forEach((student) => {
       const sid = student.id || student._id;
       const avWrap = dom('span');
@@ -1579,8 +1665,9 @@ document.addEventListener('DOMContentLoaded', async () => {
           )
         )
       );
-      adminStudentsTableBody.appendChild(tr);
+      frag.appendChild(tr);
     });
+    adminStudentsTableBody.appendChild(frag);
     syncSelectionBadge(items);
   }
 
@@ -1596,12 +1683,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     syncSelectionBadge();
   });
 
+  let studentsAbort = null;
+
   async function loadStudents() {
+    if (studentsAbort) studentsAbort.abort();
+    const controller = new AbortController();
+    studentsAbort = controller;
     stuSkeleton.classList.remove('hidden');
     stuTableWrap?.classList.add('is-loading');
     renderStudentFilterChips();
     try {
-      const res = await apiRequest(`/api/students?${buildStudentQueryParams(true).toString()}`);
+      const res = await apiRequest(`/api/students?${buildStudentQueryParams(true).toString()}`, { signal: controller.signal });
       const { items, page, limit, total } = res.data;
       currentStudentPageItems = items || [];
       Object.assign(studentState, { page, limit, total });
@@ -1617,10 +1709,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       renderPaginationNums(stuPageNumbers, page, totalPages, (p) => { studentState.page = p; loadStudents(); });
       renderStudentsTable(items);
     } catch (err) {
+      if (err && err.name === 'AbortError') return;
       showToast(err.message || 'Failed to load students.', 'error');
     } finally {
-      stuSkeleton.classList.add('hidden');
-      stuTableWrap?.classList.remove('is-loading');
+      if (studentsAbort === controller) {
+        studentsAbort = null;
+        stuSkeleton.classList.add('hidden');
+        stuTableWrap?.classList.remove('is-loading');
+      }
     }
   }
 
@@ -1651,7 +1747,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     compactMode = !compactMode;
     stuTableWrap.classList.toggle('table-compact', compactMode);
     densityLabel.textContent = compactMode ? 'Comfortable' : 'Compact';
-    try { localStorage.setItem(DENSITY_KEY, compactMode ? 'compact' : 'comfortable'); } catch (_) {}
+    try { localStorage.setItem(DENSITY_KEY, compactMode ? 'compact' : 'comfortable'); } catch (_) { /* ignore storage */ }
   });
 
   function renderUsersTable(items) {
@@ -1670,6 +1766,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
 
+    const frag = document.createDocumentFragment();
     items.forEach((user) => {
       const isSelf = currentAdmin && user.id === currentAdmin.id;
       const isProtected = user.role === 'admin' || isSelf;
@@ -1723,7 +1820,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         activeCell = dom('label', { className: 'switch' }, swInput, dom('span', { className: 'switch-track' }));
       }
 
-      adminUsersTableBody.appendChild(
+      frag.appendChild(
         dom('tr', {},
           dom('td', { text: user.name, attrs: { 'data-label': 'Name' } }),
           dom('td', { text: user.email, attrs: { 'data-label': 'Email' } }),
@@ -1737,10 +1834,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         )
       );
     });
+    adminUsersTableBody.appendChild(frag);
     applyStagger(adminUsersTableBody);
   }
 
+  let usersAbort = null;
+
   async function loadUsers() {
+    if (usersAbort) usersAbort.abort();
+    const controller = new AbortController();
+    usersAbort = controller;
     usrSkeleton.classList.remove('hidden');
     const usrTableWrap = adminUsersTableBody.closest('.table-wrap');
     usrTableWrap?.classList.add('is-loading');
@@ -1751,7 +1854,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (userState.isActive) params.set('isActive', userState.isActive);
 
     try {
-      const res = await apiRequest(`/api/admin/users?${params.toString()}`);
+      const res = await apiRequest(`/api/admin/users?${params.toString()}`, { signal: controller.signal });
       const { items, page, limit, total } = res.data;
       Object.assign(userState, { page, limit, total });
       const start = total === 0 ? 0 : (page - 1) * limit + 1;
@@ -1762,10 +1865,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       usrNextBtn.disabled = page >= Math.max(1, Math.ceil(total / limit));
       renderUsersTable(items);
     } catch (err) {
+      if (err && err.name === 'AbortError') return;
       showToast(err.message || 'Failed to load users.', 'error');
     } finally {
-      usrSkeleton.classList.add('hidden');
-      usrTableWrap?.classList.remove('is-loading');
+      if (usersAbort === controller) {
+        usersAbort = null;
+        usrSkeleton.classList.add('hidden');
+        usrTableWrap?.classList.remove('is-loading');
+      }
     }
   }
 
@@ -1796,6 +1903,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       const av = dom('span');
       const cardShift = (idx + RELOAD_ACCENT_INDEX) % 6;
       renderAvatar(av, { name: f.name, sizeClass: 'avatar-md', colorShift: idx });
+      if (f.hasPhoto) {
+        fetchCachedPhoto(`/api/auth/users/${f.id}/photo`).then((url) => {
+          if (url) renderAvatar(av, { name: f.name, photoUrl: url, sizeClass: 'avatar-md', colorShift: idx });
+        });
+      }
       facultyCardGrid.appendChild(
         dom('article', { className: 'card fac-admin-card', dataset: { accentidx: String(cardShift) } },
           dom('div', { className: 'fac-card-top' },
@@ -1821,6 +1933,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             dom('button', { type: 'button', className: 'btn btn-secondary btn-sm', on: { click: () => openUserActivityModal(f) } },
               createIcon('activity', 'icon-sm'), dom('span', { text: 'Activity' })
             ),
+            f.isActive
+              ? dom('button', { type: 'button', className: 'btn btn-secondary btn-sm', on: { click: () => switchSection('mentors') } },
+                  createIcon('message-circle', 'icon-sm'), dom('span', { text: 'Mentors' })
+                )
+              : null,
             dom('button', {
               type: 'button',
               className: `btn ${f.isActive ? 'btn-secondary' : 'btn-primary'} btn-sm`,
@@ -2079,7 +2196,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       });
       const img = dom('img', {
         className: 'cs-thumb-img',
-        attrs: { src: entry.previewUrl, alt: entry.title || entry.file.name },
+        attrs: { src: entry.previewUrl, alt: entry.title || entry.file.name, loading: 'lazy', decoding: 'async' },
       });
       const card = dom('div', { className: 'cs-photo-card' },
         dom('div', { className: 'cs-thumb-wrap' },
@@ -2141,7 +2258,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     renderCampusQueue();
   }
 
-  async function renderCampusGallery() {
+  function renderCampusGallery() {
     if (!csGalleryGrid) return;
     clearEl(csGalleryGrid);
     updateCampusCounter();
@@ -2161,7 +2278,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const item = csGalleryItems[idx];
       const imgEl = dom('img', {
         className: 'cs-thumb-img hidden',
-        attrs: { alt: item.title || 'Campus photo' },
+        attrs: { alt: item.title || 'Campus photo', decoding: 'async' },
       });
       const fallback = dom('span', { className: 'card-subtitle', text: 'Loading...' });
       const thumbWrap = dom('div', { className: 'cs-thumb-wrap' },
@@ -2420,18 +2537,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
       const res = await apiRequest('/api/students?limit=100&sort=name_asc');
       const students = res.data?.items || [];
+      const studentIdSet = new Set(students.map((s) => String(s.id)));
+      const includeAllSet = new Set(includeAllOptionIds);
+      const optionFrag = document.createDocumentFragment();
+      students.forEach((s) => {
+        optionFrag.appendChild(dom('option', { value: s.id, text: `${s.name} (${s.registrationNo})` }));
+      });
       selectEls.forEach((sel) => {
         if (!sel) return;
         const prev = sel.value;
-        const isFilter = includeAllOptionIds.includes(sel.id);
         clearEl(sel);
-        sel.appendChild(dom('option', { value: '', text: isFilter ? 'All Students' : 'Select student...' }));
-        students.forEach((s) => {
-          sel.appendChild(dom('option', { value: s.id, text: `${s.name} (${s.registrationNo})` }));
-        });
-        if (prev && students.some((s) => s.id === prev)) sel.value = prev;
+        sel.appendChild(dom('option', { value: '', text: includeAllSet.has(sel.id) ? 'All Students' : 'Select student...' }));
+        sel.appendChild(optionFrag.cloneNode(true));
+        if (prev && studentIdSet.has(prev)) sel.value = prev;
       });
-    } catch (_) {}
+    } catch (_) { /* student dropdown optional before first load */ }
   }
 
   // --- 1. Results ---
@@ -3365,6 +3485,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         mentors.forEach((m, idx) => {
           const av = dom('span');
           renderAvatar(av, { name: m.name, sizeClass: 'avatar-md', colorShift: idx });
+          if (m.hasPhoto && m.userId) {
+            fetchCachedPhoto(`/api/auth/users/${m.userId}/photo`).then((url) => {
+              if (url) renderAvatar(av, { name: m.name, photoUrl: url, sizeClass: 'avatar-md', colorShift: idx });
+            });
+          }
           admMntList.appendChild(
             dom('article', { className: 'campus-item-card' },
               dom('div', { className: 'user-cell' }, av,
@@ -3738,17 +3863,19 @@ document.addEventListener('DOMContentLoaded', async () => {
       limit: Number.parseInt(studentFilterForm.limit.value, 10) || 10,
       page: 1,
     });
+    syncStuStatusSegmented(studentState.isActive);
     loadStudents();
   }
   studentFilterForm.addEventListener('submit', (e) => { e.preventDefault(); applyStudentFiltersFromForm(); });
   ['year', 'isActive', 'limit'].forEach((field) => studentFilterForm[field]?.addEventListener('change', applyStudentFiltersFromForm));
-  const debouncedStudentSearch = debounce(applyStudentFiltersFromForm, 280);
+  const debouncedStudentSearch = debounce(applyStudentFiltersFromForm, 250);
   studentFilterForm.search.addEventListener('input', debouncedStudentSearch);
   studentFilterForm.department.addEventListener('input', debouncedStudentSearch);
 
   function resetStudentFilters() {
     studentFilterForm.reset();
     Object.assign(studentState, { search: '', department: '', year: '', isActive: '', limit: 10, sort: 'newest', page: 1 });
+    syncStuStatusSegmented('');
     resetSortHeaders();
     loadStudents();
   }
@@ -3770,7 +3897,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   userFilterForm.addEventListener('submit', (e) => { e.preventDefault(); applyUserFiltersFromForm(); });
   userFilterForm.isActive.addEventListener('change', applyUserFiltersFromForm);
   userFilterForm.limit?.addEventListener('change', applyUserFiltersFromForm);
-  userFilterForm.search.addEventListener('input', debounce(applyUserFiltersFromForm, 280));
+  userFilterForm.search.addEventListener('input', debounce(applyUserFiltersFromForm, 250));
 
   function resetUserFilters() {
     userFilterForm.reset();
@@ -3886,6 +4013,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       } else if (action.type === 'delete-campus-img') {
         await apiRequest(`/api/showcase/${action.id}`, { method: 'DELETE' });
         clearPhotoCache();
+        if (currentAdminCoverId && currentAdminCoverId === action.id) {
+          currentAdminCoverId = null;
+          if (currentAdmin) currentAdmin.coverImageId = null;
+          await admCoverCtrl.applyCover(null);
+        }
         deleteModalCtrl.close(false);
         showToast('Campus showcase photo deleted.', 'success');
         await loadCampusShowcase();
@@ -4235,8 +4367,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
+  let secLogAbort = null;
+
   async function loadSecurityLog() {
     if (!secLogTableBody) return;
+    if (secLogAbort) secLogAbort.abort();
+    const controller = new AbortController();
+    secLogAbort = controller;
     secLogSkeleton.classList.remove('hidden');
     const secTableWrap = secLogTableBody.closest('.table-wrap');
     secTableWrap?.classList.add('is-loading');
@@ -4245,7 +4382,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const p = new URLSearchParams({ page: String(secLogState.page), limit: String(secLogState.limit), days: secLogState.days });
       if (secLogState.status) p.set('status', secLogState.status);
       if (secLogState.search) p.set('search', secLogState.search);
-      const res = await apiRequest(`/api/admin/activity?${p.toString()}`);
+      const res = await apiRequest(`/api/admin/activity?${p.toString()}`, { signal: controller.signal });
       const d = res.data || {};
       secLogState.page = d.page || 1;
       secLogState.total = d.total || 0;
@@ -4263,10 +4400,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       secLogPrevBtn.disabled = secLogState.page <= 1;
       secLogNextBtn.disabled = secLogState.page >= totalPages;
     } catch (err) {
+      if (err && err.name === 'AbortError') return;
       showToast(err.message || 'Failed to load security log.', 'error');
     } finally {
-      secLogSkeleton.classList.add('hidden');
-      secTableWrap?.classList.remove('is-loading');
+      if (secLogAbort === controller) {
+        secLogAbort = null;
+        secLogSkeleton.classList.add('hidden');
+        secTableWrap?.classList.remove('is-loading');
+      }
     }
   }
 
@@ -4287,7 +4428,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       secLogState.search = secLogSearchInput.value.trim();
       secLogState.page = 1;
       loadSecurityLog();
-    }, 280));
+    }, 250));
   }
   secLogResetBtn?.addEventListener('click', resetSecurityLogFilters);
   bindRefreshButton(secLogRefreshBtn, async () => {
@@ -4356,6 +4497,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
     });
     hydrateAdminIdentity(authData.user);
+    currentAdminCoverId = authData.user?.coverImageId || null;
     shuffleTiles('#adminApp .cmd-page-head .tile, #secProfile .tile', '#secProfile .detail-icon');
 
     loadingSkeleton.classList.add('hidden');
@@ -4371,6 +4513,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       loadStats(),
       loadOverviewActivityFeed(),
       loadAnnouncements(),
+      loadAdminPortrait(authData.user),
+      admCoverCtrl.applyCover(currentAdminCoverId),
       apiRequest('/api/campus/services?status=pending').then((r) => syncServiceBadge(r.data?.items || [])).catch(() => {}),
     ];
     if (initialSection !== 'overview' && initialSection !== 'announcements' && initialSection !== 'export') {

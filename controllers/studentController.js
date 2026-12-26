@@ -1,9 +1,13 @@
+/**
+ * Handles student profile inspection/updates and Admin/Faculty student directory
+ * queries, updates, and transactional deletion (models/Student.js + User.js).
+ */
 const mongoose = require('mongoose');
-const CampusImage = require('../models/CampusImage');
 const Student = require('../models/Student');
 const StudentPhoto = require('../models/StudentPhoto');
 const User = require('../models/User');
 const { cleanupStudentCampusData } = require('./campusController');
+const { resolveActiveCoverId } = require('./showcaseController');
 const asyncHandler = require('../utils/asyncHandler');
 const {
   isPlainObject,
@@ -16,6 +20,7 @@ const {
   validateAddress,
   parsePagination,
   runWithTransactionFallback,
+  invalidateAdminStatsCache,
 } = require('../utils/helpers');
 
 const SELF_UPDATE_ALLOWED = new Set(['name', 'phone', 'address']);
@@ -33,10 +38,10 @@ const SORT_OPTIONS = {
   '-createdAt': { createdAt: -1 },
   oldest: { createdAt: 1 },
   createdAt: { createdAt: 1 },
-  name: { name: 1 },
-  name_asc: { name: 1 },
-  '-name': { name: -1 },
-  name_desc: { name: -1 },
+  name: { 'userDoc.name': 1 },
+  name_asc: { 'userDoc.name': 1 },
+  '-name': { 'userDoc.name': -1 },
+  name_desc: { 'userDoc.name': -1 },
   registrationNo: { registrationNo: 1 },
   reg_asc: { registrationNo: 1 },
   '-registrationNo': { registrationNo: -1 },
@@ -60,7 +65,7 @@ function formatStudentResponse(studentDoc, userDoc, viewerRole, activeCoverId = 
     year: studentDoc.year,
     phone: studentDoc.phone,
     hasPhoto: Boolean(studentDoc.hasPhoto),
-    coverImageId: activeCoverId !== undefined ? activeCoverId : (studentDoc.coverImage || null),
+    coverImageId: activeCoverId !== undefined ? activeCoverId : (userDoc.coverImage || null),
     createdAt: studentDoc.createdAt,
   };
   if (viewerRole !== 'faculty') {
@@ -131,26 +136,46 @@ function buildStudentQueryPipeline(query, viewerRole, includePagination = true) 
     return { errors, pipeline: null, page, limit };
   }
 
-  const pipeline = [
-    { $lookup: { from: 'users', localField: 'user', foreignField: '_id', as: 'userDoc' } },
-    { $unwind: '$userDoc' },
-    { $match: { 'userDoc.role': 'student' } },
-  ];
+  // Move Student-only filters ahead of $lookup so Student indexes shrink join volume,
+  // and filter userDoc.role === 'student' before $facet so promoted faculty never skew totals or page sizes.
+  const pipeline = [];
+  const preLookupMatch = {};
+  if (department) preLookupMatch.department = new RegExp(escapeRegex(department), 'i');
+  if (year !== null) preLookupMatch.year = year;
+  if (Object.keys(preLookupMatch).length > 0) {
+    pipeline.push({ $match: preLookupMatch });
+  }
 
-  const postLookupMatch = {};
-  if (department) postLookupMatch.department = new RegExp(escapeRegex(department), 'i');
-  if (year !== null) postLookupMatch.year = year;
-  if (isActive !== null) postLookupMatch['userDoc.isActive'] = isActive;
+  const userLookupMatch = { role: 'student' };
+  if (isActive !== null) userLookupMatch.isActive = isActive;
+
+  pipeline.push(
+    {
+      $lookup: {
+        from: 'users',
+        localField: 'user',
+        foreignField: '_id',
+        pipeline: [
+          { $match: userLookupMatch },
+          { $project: { name: 1, email: 1, role: 1, isActive: 1 } },
+        ],
+        as: 'userDoc',
+      },
+    },
+    { $unwind: '$userDoc' }
+  );
+
   if (search) {
     const escaped = new RegExp(escapeRegex(search), 'i');
-    postLookupMatch.$or = [
-      { 'userDoc.name': escaped },
-      { 'userDoc.email': escaped },
-      { registrationNo: escaped },
-    ];
-  }
-  if (Object.keys(postLookupMatch).length > 0) {
-    pipeline.push({ $match: postLookupMatch });
+    pipeline.push({
+      $match: {
+        $or: [
+          { 'userDoc.name': escaped },
+          { 'userDoc.email': escaped },
+          { registrationNo: escaped },
+        ],
+      },
+    });
   }
 
   const projectStage = {
@@ -172,14 +197,16 @@ function buildStudentQueryPipeline(query, viewerRole, includePagination = true) 
     projectStage.address = { $ifNull: ['$address', ''] };
   }
 
-  pipeline.push({ $project: projectStage }, { $sort: sortStage });
+  pipeline.push({ $sort: sortStage });
   if (includePagination) {
     pipeline.push({
       $facet: {
-        items: [{ $skip: (page - 1) * limit }, { $limit: limit }],
+        items: [{ $skip: (page - 1) * limit }, { $limit: limit }, { $project: projectStage }],
         totalCount: [{ $count: 'count' }],
       },
     });
+  } else {
+    pipeline.push({ $project: projectStage });
   }
 
   return { errors: null, pipeline, page, limit };
@@ -187,95 +214,21 @@ function buildStudentQueryPipeline(query, viewerRole, includePagination = true) 
 
 /**
  * GET /api/students/profile
- * Student views their own profile.
+ * Student views their own profile (coverImage read from single source of truth User.coverImage).
  */
 const getOwnProfile = asyncHandler(async (req, res) => {
-  const student = await Student.findOne({ user: req.user._id }).lean();
+  const [student, activeCoverId] = await Promise.all([
+    Student.findOne({ user: req.user._id }).lean(),
+    resolveActiveCoverId(req.user.coverImage),
+  ]);
   if (!student) {
     return res.status(404).json({ success: false, message: 'Student profile not found.' });
-  }
-
-  let activeCoverId = null;
-  if (student.coverImage) {
-    const activeCover = await CampusImage.findOne({
-      _id: student.coverImage,
-      isActive: true,
-    })
-      .select('_id')
-      .lean();
-    activeCoverId = activeCover ? activeCover._id : null;
   }
 
   return res.status(200).json({
     success: true,
     message: 'Student profile fetched successfully',
     data: formatStudentResponse(student, req.user, req.user.role, activeCoverId),
-  });
-});
-
-/**
- * PUT /api/students/profile/cover
- * Student selects an active CampusImage cover or resets to default illustration (coverImageId: null).
- */
-const updateOwnCover = asyncHandler(async (req, res) => {
-  if (!isPlainObject(req.body)) {
-    return res.status(400).json({
-      success: false,
-      message: 'Validation failed',
-      errors: { body: 'Invalid request body' },
-    });
-  }
-
-  const keys = Object.keys(req.body);
-  if (keys.some((k) => k !== 'coverImageId') || req.body.coverImageId === undefined) {
-    return res.status(400).json({
-      success: false,
-      message: 'Validation failed',
-      errors: { coverImageId: 'Provide coverImageId (valid ID or null)' },
-    });
-  }
-
-  const { coverImageId } = req.body;
-  let nextCoverId = null;
-
-  if (coverImageId !== null) {
-    if (typeof coverImageId !== 'string' || !mongoose.isValidObjectId(coverImageId)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid cover image ID.',
-        errors: { coverImageId: 'Must be a valid showcase image ID or null' },
-      });
-    }
-    const imageDoc = await CampusImage.findOne({
-      _id: coverImageId,
-      isActive: true,
-    })
-      .select('_id')
-      .lean();
-    if (!imageDoc) {
-      return res.status(400).json({
-        success: false,
-        message: 'Selected cover image does not exist or is inactive.',
-        errors: { coverImageId: 'Selected cover image is unavailable' },
-      });
-    }
-    nextCoverId = imageDoc._id;
-  }
-
-  const updated = await Student.findOneAndUpdate(
-    { user: req.user._id },
-    { $set: { coverImage: nextCoverId } },
-    { new: true, lean: true }
-  );
-
-  if (!updated) {
-    return res.status(404).json({ success: false, message: 'Student profile not found.' });
-  }
-
-  return res.status(200).json({
-    success: true,
-    message: nextCoverId ? 'Profile cover updated' : 'Profile cover reset to default',
-    data: { coverImageId: nextCoverId },
   });
 });
 
@@ -316,10 +269,8 @@ const updateOwnProfile = asyncHandler(async (req, res) => {
   }
 
   const applyChanges = async (session) => {
-    const [userDoc, studentDoc] = await Promise.all([
-      User.findById(req.user._id).session(session || null),
-      Student.findOne({ user: req.user._id }).session(session || null),
-    ]);
+    const userDoc = await User.findById(req.user._id).session(session || null);
+    const studentDoc = await Student.findOne({ user: req.user._id }).session(session || null);
     if (!userDoc || !studentDoc) {
       const notFound = new Error('Student profile not found.');
       notFound.statusCode = 404;
@@ -330,7 +281,8 @@ const updateOwnProfile = asyncHandler(async (req, res) => {
     if (updates.phone !== undefined) studentDoc.phone = updates.phone;
     if (updates.address !== undefined) studentDoc.address = updates.address;
 
-    await Promise.all([userDoc.save({ session }), studentDoc.save({ session })]);
+    await userDoc.save({ session });
+    await studentDoc.save({ session });
     return { userDoc, studentDoc };
   };
 
@@ -467,7 +419,8 @@ const updateStudentById = asyncHandler(async (req, res) => {
       if (updates[field] !== undefined) studentDoc[field] = updates[field];
     }
 
-    await Promise.all([userDoc.save({ session }), studentDoc.save({ session })]);
+    await userDoc.save({ session });
+    await studentDoc.save({ session });
     return { studentDoc, userDoc };
   };
 
@@ -475,6 +428,7 @@ const updateStudentById = asyncHandler(async (req, res) => {
     (session) => applyUpdate(session),
     () => applyUpdate(null)
   );
+  invalidateAdminStatsCache();
 
   return res.status(200).json({
     success: true,
@@ -508,18 +462,17 @@ const deleteStudentById = asyncHandler(async (req, res) => {
   }
 
   const runDelete = async (session) => {
-    await Promise.all([
-      cleanupStudentCampusData(student._id, session),
-      StudentPhoto.deleteOne({ student: student._id }, { session }),
-      Student.deleteOne({ _id: student._id }, { session }),
-      User.deleteOne({ _id: student.user }, { session }),
-    ]);
+    await cleanupStudentCampusData(student._id, session);
+    await StudentPhoto.deleteOne({ student: student._id }, { session });
+    await Student.deleteOne({ _id: student._id }, { session });
+    await User.deleteOne({ _id: student.user }, { session });
   };
 
   await runWithTransactionFallback(
     (session) => runDelete(session),
     () => runDelete(null)
   );
+  invalidateAdminStatsCache();
 
   return res.status(200).json({
     success: true,
@@ -531,7 +484,6 @@ const deleteStudentById = asyncHandler(async (req, res) => {
 module.exports = {
   getOwnProfile,
   updateOwnProfile,
-  updateOwnCover,
   listStudents,
   getStudentById,
   updateStudentById,

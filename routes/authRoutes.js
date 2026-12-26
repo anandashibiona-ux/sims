@@ -1,3 +1,7 @@
+/**
+ * Express routes for authentication, session inspection, password security,
+ * login activity, and signed-in user portrait/cover endpoints (/api/auth/*).
+ */
 const express = require('express');
 const { rateLimit } = require('express-rate-limit');
 const {
@@ -9,7 +13,14 @@ const {
   changePassword,
   getMyActivity,
 } = require('../controllers/authController');
+const {
+  uploadMyPhoto,
+  getMyPhoto,
+  getUserPhoto,
+} = require('../controllers/fileController');
+const { updateCover } = require('../controllers/showcaseController');
 const authMiddleware = require('../middleware/authMiddleware');
+const { uploadPhotoMiddleware } = require('../middleware/uploadMiddleware');
 
 const router = express.Router();
 
@@ -33,6 +44,10 @@ router.post('/register', authLimiter, register);
 router.post('/login', authLimiter, login);
 router.get('/me', authMiddleware, getMe);
 router.put('/profile', authMiddleware, updateMyProfile);
+router.post('/profile/photo', authMiddleware, uploadPhotoMiddleware, uploadMyPhoto);
+router.get('/profile/photo', authMiddleware, getMyPhoto);
+router.put('/profile/cover', authMiddleware, updateCover);
+router.get('/users/:id/photo', authMiddleware, getUserPhoto);
 router.post('/logout', authMiddleware, logout);
 router.put('/change-password', authMiddleware, changePassword);
 router.get('/activity', authMiddleware, getMyActivity);

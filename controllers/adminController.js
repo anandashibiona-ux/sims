@@ -1,3 +1,7 @@
+/**
+ * Handles Admin Command Center operations: user/faculty management, bulk student
+ * actions, streaming CSV exports, login audit logs, and aggregated statistics.
+ */
 const mongoose = require('mongoose');
 const User = require('../models/User');
 const Student = require('../models/Student');
@@ -23,9 +27,12 @@ const {
   runWithTransactionFallback,
   validateStudentCreatePayload,
   createStudentAccount,
+  getCachedAdminStats,
+  setCachedAdminStats,
+  invalidateAdminStatsCache,
 } = require('../utils/helpers');
 const { buildStudentQueryPipeline, formatStudentResponse } = require('./studentController');
-const { cleanupStudentCampusData, syncFacultyMentorForUser, syncAllFacultyMentors } = require('./campusController');
+const { cleanupStudentCampusData, syncFacultyMentorForUser } = require('./campusController');
 const { createCursorReadable, createCsvTransformStream } = require('../utils/csvStream');
 
 const FACULTY_ALLOWED_FIELDS = new Set(['name', 'email', 'password', 'department', 'designation', 'officeRoom', 'officeHours', 'specialization']);
@@ -157,6 +164,7 @@ const listUsers = asyncHandler(async (req, res) => {
     email: u.email,
     role: u.role,
     isActive: u.isActive,
+    hasPhoto: Boolean(u.hasPhoto),
     hasStudentProfile: profileUserIds.has(u._id.toString()),
     createdAt: u.createdAt,
   }));
@@ -242,6 +250,7 @@ const createFaculty = asyncHandler(async (req, res) => {
   });
 
   await syncFacultyMentorForUser(faculty, mentorOverrides);
+  invalidateAdminStatsCache();
 
   return res.status(201).json({
     success: true,
@@ -311,6 +320,7 @@ const updateUserRole = asyncHandler(async (req, res) => {
   } else {
     await Mentor.updateMany({ user: targetUser._id }, { $set: { isActive: false } });
   }
+  invalidateAdminStatsCache();
 
   return res.status(200).json({
     success: true,
@@ -360,6 +370,7 @@ const updateUserStatus = asyncHandler(async (req, res) => {
   if (targetUser.role === 'faculty') {
     await syncFacultyMentorForUser(targetUser, { isActive: targetUser.isActive });
   }
+  invalidateAdminStatsCache();
 
   return res.status(200).json({
     success: true,
@@ -379,7 +390,7 @@ const updateUserStatus = asyncHandler(async (req, res) => {
  * GET /api/admin/students/export
  * Stream filtered student records as a CSV download using cursor -> Readable -> Transform -> res.
  */
-const exportStudentsCsv = asyncHandler(async (req, res) => {
+function exportStudentsCsv(req, res) {
   const { errors, pipeline } = buildStudentQueryPipeline(req.query, 'faculty', false);
   if (errors) {
     return res.status(400).json({ success: false, message: 'Invalid export query parameters', errors });
@@ -421,13 +432,22 @@ const exportStudentsCsv = asyncHandler(async (req, res) => {
   });
 
   readableStream.pipe(csvTransform).pipe(res);
-});
+}
 
 /**
  * GET /api/admin/stats
  * Aggregate student, faculty, status, 7-day & 14-day trends using single-pass $facet pipelines.
  */
 const getAdminStats = asyncHandler(async (req, res) => {
+  const cached = getCachedAdminStats();
+  if (cached) {
+    return res.status(200).json({
+      success: true,
+      message: 'Admin statistics fetched successfully',
+      data: cached,
+    });
+  }
+
   const now = Date.now();
   const sevenDaysAgo = new Date(now - 7 * 24 * 60 * 60 * 1000);
   const fourteenDaysAgo = new Date(now - 14 * 24 * 60 * 60 * 1000);
@@ -450,9 +470,19 @@ const getAdminStats = asyncHandler(async (req, res) => {
     activeMentors,
   ] = await Promise.all([
     Student.aggregate([
-      { $lookup: { from: 'users', localField: 'user', foreignField: '_id', as: 'userDoc' } },
+      {
+        $lookup: {
+          from: 'users',
+          localField: 'user',
+          foreignField: '_id',
+          pipeline: [
+            { $match: { role: 'student' } },
+            { $project: { name: 1, email: 1, role: 1 } },
+          ],
+          as: 'userDoc',
+        },
+      },
       { $unwind: '$userDoc' },
-      { $match: { 'userDoc.role': 'student' } },
       {
         $facet: {
           total: [{ $count: 'count' }],
@@ -531,7 +561,7 @@ const getAdminStats = asyncHandler(async (req, res) => {
       },
     ]),
     LoginActivity.countDocuments({ status: 'failed', loginTime: { $gte: oneDayAgo } }),
-    Announcement.countDocuments({}),
+    Announcement.estimatedDocumentCount(),
     ServiceRequest.countDocuments({ status: { $in: ['pending', 'in_review'] } }),
     FeeRecord.aggregate([
       {
@@ -546,8 +576,8 @@ const getAdminStats = asyncHandler(async (req, res) => {
     ]),
     MentorInquiry.countDocuments({ status: 'open' }),
     CampusEvent.countDocuments({ isOpen: true }),
-    Result.countDocuments({}),
-    syncAllFacultyMentors().then(() => Mentor.countDocuments({ isActive: true })),
+    Result.estimatedDocumentCount(),
+    Mentor.countDocuments({ isActive: true }),
   ]);
 
   const feeSummary = feeAggArr[0] || {};
@@ -580,41 +610,44 @@ const getAdminStats = asyncHandler(async (req, res) => {
   }));
   const departments = allDeptRows.map((d) => d._id).sort();
 
+  const statsData = {
+    totalStudents,
+    totalFaculty,
+    activeUsers,
+    inactiveUsers,
+    recentRegistrations7d,
+    registrationsByDay,
+    previousPeriod: {
+      studentsLast7d: recentRegistrations7d,
+      studentsPrev7d,
+      studentsDelta7d: recentRegistrations7d - studentsPrev7d,
+      facultyLast7d,
+      facultyPrev7d,
+      facultyDelta7d: facultyLast7d - facultyPrev7d,
+    },
+    studentsByDepartment,
+    recentRegistrations: sf.recent || [],
+    departments,
+    failedLogins24h,
+    totalAnnouncements,
+    operationsSummary: {
+      pendingServices,
+      submittedFees: feeSummary.submittedFees || 0,
+      overdueFees: feeSummary.overdueFees || 0,
+      balanceDueTotal: feeSummary.balanceDueTotal || 0,
+      collectedTotal: feeSummary.collectedTotal || 0,
+      openInquiries,
+      upcomingEvents,
+      activeMentors,
+      publishedResults,
+    },
+  };
+  setCachedAdminStats(statsData);
+
   return res.status(200).json({
     success: true,
     message: 'Admin statistics fetched successfully',
-    data: {
-      totalStudents,
-      totalFaculty,
-      activeUsers,
-      inactiveUsers,
-      recentRegistrations7d,
-      registrationsByDay,
-      previousPeriod: {
-        studentsLast7d: recentRegistrations7d,
-        studentsPrev7d,
-        studentsDelta7d: recentRegistrations7d - studentsPrev7d,
-        facultyLast7d,
-        facultyPrev7d,
-        facultyDelta7d: facultyLast7d - facultyPrev7d,
-      },
-      studentsByDepartment,
-      recentRegistrations: sf.recent || [],
-      departments,
-      failedLogins24h,
-      totalAnnouncements,
-      operationsSummary: {
-        pendingServices,
-        submittedFees: feeSummary.submittedFees || 0,
-        overdueFees: feeSummary.overdueFees || 0,
-        balanceDueTotal: feeSummary.balanceDueTotal || 0,
-        collectedTotal: feeSummary.collectedTotal || 0,
-        openInquiries,
-        upcomingEvents,
-        activeMentors,
-        publishedResults,
-      },
-    },
+    data: statsData,
   });
 });
 
@@ -819,6 +852,7 @@ const bulkUpdateStudentStatus = asyncHandler(async (req, res) => {
         { $set: { isActive: req.body.isActive } }
       )
     : { modifiedCount: 0 };
+  if (result.modifiedCount > 0) invalidateAdminStatsCache();
 
   return res.status(200).json({
     success: true,
@@ -857,18 +891,17 @@ const bulkDeleteStudents = asyncHandler(async (req, res) => {
 
   if (deletableStudentIds.length > 0) {
     const runDelete = async (session) => {
-      await Promise.all([
-        cleanupStudentCampusData(deletableStudentIds, session),
-        StudentPhoto.deleteMany({ student: { $in: deletableStudentIds } }, { session }),
-        Student.deleteMany({ _id: { $in: deletableStudentIds } }, { session }),
-        User.deleteMany({ _id: { $in: deletableUserIds } }, { session }),
-      ]);
+      await cleanupStudentCampusData(deletableStudentIds, session);
+      await StudentPhoto.deleteMany({ student: { $in: deletableStudentIds } }, { session });
+      await Student.deleteMany({ _id: { $in: deletableStudentIds } }, { session });
+      await User.deleteMany({ _id: { $in: deletableUserIds } }, { session });
     };
 
     await runWithTransactionFallback(
       (session) => runDelete(session),
       () => runDelete(null)
     );
+    invalidateAdminStatsCache();
   }
 
   return res.status(200).json({

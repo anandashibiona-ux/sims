@@ -1,3 +1,7 @@
+/**
+ * Mongoose model storing semester exam results and grades per student.
+ * Managed and bulk-imported by Admin and viewed by students in campusController.js.
+ */
 const mongoose = require('mongoose');
 
 const resultSchema = new mongoose.Schema({

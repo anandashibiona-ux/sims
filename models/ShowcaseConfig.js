@@ -1,3 +1,7 @@
+/**
+ * Mongoose model storing the Partner Showcase marquee configuration for students.
+ * Read by student dashboard and updated via Admin Partner Showcase controller.
+ */
 const mongoose = require('mongoose');
 
 const showcaseItemSchema = new mongoose.Schema(

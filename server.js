@@ -1,6 +1,12 @@
+/**
+ * Application entry point for the SIMS Express backend.
+ * Configures security headers, static hosting, database connection check,
+ * API route mounts, and central 404/error handlers; exports app for serverless.
+ */
 require('dotenv').config();
 const path = require('path');
 const express = require('express');
+const compression = require('compression');
 const helmet = require('helmet');
 const connectDB = require('./config/db');
 const authRoutes = require('./routes/authRoutes');
@@ -14,8 +20,10 @@ const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
 
-// Trust the first reverse proxy (Vercel, Render, Railway) for rate limiting and client IP logging
-app.set('trust proxy', 1);
+// Trust first proxy when running behind Vercel or explicitly enabled via TRUST_PROXY=1
+if (process.env.TRUST_PROXY === '1' || process.env.VERCEL === '1') {
+  app.set('trust proxy', 1);
+}
 
 // Security headers with strict CSP (no inline scripts/styles/handlers; allow blob/data for photo previews)
 app.use(
@@ -37,11 +45,28 @@ app.use(
   })
 );
 
+// Compress text/JSON/CSS/JS/HTML responses (>= 1 KB) over HTTP
+app.use(compression());
+
 // Parse JSON bodies with strict size limit
 app.use(express.json({ limit: '10kb' }));
 
-// Serve static frontend files locally (Vercel serves public/ directly via Edge CDN)
-app.use(express.static(path.join(__dirname, 'public')));
+// Serve static frontend files locally with explicit cache lifetimes (Vercel serves public/ via Edge CDN)
+app.use(
+  express.static(path.join(__dirname, 'public'), {
+    maxAge: '1d',
+    etag: true,
+    setHeaders: (res, filePath) => {
+      if (/\.html?$/i.test(filePath)) {
+        res.setHeader('Cache-Control', 'no-cache');
+      } else if (/\.(woff2?|ttf|otf|eot)$/i.test(filePath)) {
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      } else if (/\.(css|js|svg|png|jpe?g|webp|json|ico)$/i.test(filePath)) {
+        res.setHeader('Cache-Control', 'public, max-age=86400');
+      }
+    },
+  })
+);
 
 // Public health check endpoint
 app.get('/api/health', (req, res) => {

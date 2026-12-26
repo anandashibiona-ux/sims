@@ -1,3 +1,8 @@
+/**
+ * Handles core account authentication lifecycle: student registration,
+ * password verification + JWT login, session profile (/me), logout,
+ * profile display name, password updates, and user sign-in history.
+ */
 const bcrypt = require('bcrypt');
 const User = require('../models/User');
 const Student = require('../models/Student');
@@ -5,6 +10,7 @@ const LoginActivity = require('../models/LoginActivity');
 const Mentor = require('../models/Mentor');
 const asyncHandler = require('../utils/asyncHandler');
 const generateToken = require('../utils/generateToken');
+const { resolveActiveCoverId } = require('./showcaseController');
 const {
   isPlainObject,
   validateName,
@@ -12,6 +18,7 @@ const {
   validatePassword,
   validateStudentCreatePayload,
   createStudentAccount,
+  invalidateAdminStatsCache,
 } = require('../utils/helpers');
 
 // Precomputed valid bcrypt hash used to equalize login timing when user is not found
@@ -26,11 +33,17 @@ function getRedirectPath(role) {
   return '/dashboard.html';
 }
 
-function validateRegistrationInput(body) {
-  return validateStudentCreatePayload(body, {
-    requireConfirm: true,
-    rejectPrivilegedFields: true,
-  });
+function formatAuthUser(userDoc, activeCoverId = undefined) {
+  return {
+    id: userDoc._id,
+    name: userDoc.name,
+    email: userDoc.email,
+    role: userDoc.role,
+    isActive: userDoc.isActive,
+    hasPhoto: Boolean(userDoc.hasPhoto),
+    coverImageId: activeCoverId !== undefined ? activeCoverId : (userDoc.coverImage || null),
+    createdAt: userDoc.createdAt,
+  };
 }
 
 /**
@@ -38,7 +51,10 @@ function validateRegistrationInput(body) {
  * Public student self-registration.
  */
 const register = asyncHandler(async (req, res) => {
-  const { errors, clean } = validateRegistrationInput(req.body);
+  const { errors, clean } = validateStudentCreatePayload(req.body, {
+    requireConfirm: true,
+    rejectPrivilegedFields: true,
+  });
   if (errors) {
     return res.status(400).json({ success: false, message: 'Validation failed', errors });
   }
@@ -102,9 +118,13 @@ const login = asyncHandler(async (req, res) => {
   const ipAddress = req.ip || req.socket?.remoteAddress || 'unknown';
   const user = await User.findOne({ email }).select('+password');
 
-  const passwordMatches = user
-    ? await user.comparePassword(password)
-    : (await bcrypt.compare(password, DUMMY_PASSWORD_HASH), false);
+  let passwordMatches = false;
+  if (!user) {
+    // Run dummy compare so unknown-email requests take comparable time to wrong-password requests
+    await bcrypt.compare(password, DUMMY_PASSWORD_HASH);
+  } else {
+    passwordMatches = await user.comparePassword(password);
+  }
 
   if (!user || !passwordMatches) {
     await LoginActivity.create({
@@ -129,13 +149,7 @@ const login = asyncHandler(async (req, res) => {
     data: {
       token: generateToken(user._id, user.role),
       redirectTo: getRedirectPath(user.role),
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        isActive: user.isActive,
-      },
+      user: formatAuthUser(user),
     },
   });
 });
@@ -145,36 +159,31 @@ const login = asyncHandler(async (req, res) => {
  * Return authenticated user info (plus student profile if role is student).
  */
 const getMe = asyncHandler(async (req, res) => {
-  let studentData = null;
+  const [activeCoverId, student] = await Promise.all([
+    resolveActiveCoverId(req.user.coverImage),
+    req.user.role === 'student' ? Student.findOne({ user: req.user._id }).lean() : null,
+  ]);
 
-  if (req.user.role === 'student') {
-    const student = await Student.findOne({ user: req.user._id }).lean();
-    if (student) {
-      studentData = {
-        id: student._id,
-        registrationNo: student.registrationNo,
-        department: student.department,
-        year: student.year,
-        phone: student.phone,
-        address: student.address || '',
-        hasPhoto: Boolean(student.hasPhoto),
-        createdAt: student.createdAt,
-      };
-    }
+  let studentData = null;
+  if (student) {
+    studentData = {
+      id: student._id,
+      registrationNo: student.registrationNo,
+      department: student.department,
+      year: student.year,
+      phone: student.phone,
+      address: student.address || '',
+      hasPhoto: Boolean(student.hasPhoto),
+      coverImageId: activeCoverId,
+      createdAt: student.createdAt,
+    };
   }
 
   return res.status(200).json({
     success: true,
     message: 'User profile fetched successfully',
     data: {
-      user: {
-        id: req.user._id,
-        name: req.user.name,
-        email: req.user.email,
-        role: req.user.role,
-        isActive: req.user.isActive,
-        createdAt: req.user.createdAt,
-      },
+      user: formatAuthUser(req.user, activeCoverId),
       student: studentData,
     },
   });
@@ -184,13 +193,13 @@ const getMe = asyncHandler(async (req, res) => {
  * POST /api/auth/logout
  * Stateless JWT logout endpoint; client discards token.
  */
-const logout = asyncHandler(async (req, res) => {
+function logout(req, res) {
   return res.status(200).json({
     success: true,
     message: 'Logged out successfully',
     data: null,
   });
-});
+}
 
 /**
  * PUT /api/auth/change-password
@@ -327,19 +336,15 @@ const updateMyProfile = asyncHandler(async (req, res) => {
   if (updated.role === 'faculty') {
     await Mentor.updateMany({ user: updated._id }, { $set: { name: updated.name } });
   }
+  invalidateAdminStatsCache();
+
+  const activeCoverId = await resolveActiveCoverId(updated.coverImage);
 
   return res.status(200).json({
     success: true,
     message: 'Profile updated successfully',
     data: {
-      user: {
-        id: updated._id,
-        name: updated.name,
-        email: updated.email,
-        role: updated.role,
-        isActive: updated.isActive,
-        createdAt: updated.createdAt,
-      },
+      user: formatAuthUser(updated, activeCoverId),
     },
   });
 });
@@ -352,5 +357,4 @@ module.exports = {
   updateMyProfile,
   changePassword,
   getMyActivity,
-  validateRegistrationInput,
 };

@@ -1,3 +1,7 @@
+/**
+ * Express routes for Campus Showcase cover images and the Partner Showcase config
+ * (/api/showcase/*). Declares static routes before /:id parameterized routes.
+ */
 const express = require('express');
 const authMiddleware = require('../middleware/authMiddleware');
 const { allowRoles } = require('../middleware/roleMiddleware');

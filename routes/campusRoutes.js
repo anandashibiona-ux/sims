@@ -1,3 +1,7 @@
+/**
+ * Express routes for extended campus modules: Results, Services, Calendar,
+ * Events, Mentors, and Fees (/api/campus/*), protected by auth + RBAC.
+ */
 const express = require('express');
 const authMiddleware = require('../middleware/authMiddleware');
 const { allowRoles } = require('../middleware/roleMiddleware');

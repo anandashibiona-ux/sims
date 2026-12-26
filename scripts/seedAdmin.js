@@ -1,9 +1,12 @@
+/**
+ * CLI script to seed the initial Administrator account safely from .env.
+ * Never elevates existing non-admin users; talks to config/db.js and models/User.js.
+ */
 require('dotenv').config();
 const mongoose = require('mongoose');
 const connectDB = require('../config/db');
 const User = require('../models/User');
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const { EMAIL_REGEX } = require('../utils/helpers');
 
 async function seedAdmin() {
   const adminName = (process.env.ADMIN_NAME || '').trim();

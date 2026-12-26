@@ -1,3 +1,7 @@
+/**
+ * Manages the shared MongoDB Atlas connection via Mongoose.
+ * Imported by server.js and standalone CLI scripts in scripts/.
+ */
 const mongoose = require('mongoose');
 
 let cached = global.__simsDbCache;
@@ -5,19 +9,15 @@ if (!cached) {
   cached = global.__simsDbCache = { conn: null, promise: null };
 }
 
-/**
- * Connect to MongoDB Atlas (preserving existing database name: campusconnect).
- * Caches the active connection promise for serverless reuse and verifies connectivity at boot.
- */
-async function connectDB() {
+function connectDB() {
   const mongoUri = process.env.MONGO_URI;
 
   if (!mongoUri || !mongoUri.trim()) {
-    throw new Error('MONGO_URI is missing in environment configuration.');
+    return Promise.reject(new Error('MONGO_URI is missing in environment configuration.'));
   }
 
   if (cached.conn && mongoose.connection.readyState === 1) {
-    return cached.conn;
+    return Promise.resolve(cached.conn);
   }
 
   if (mongoose.connection.readyState !== 1 && mongoose.connection.readyState !== 2) {
@@ -29,6 +29,7 @@ async function connectDB() {
     cached.promise = mongoose
       .connect(mongoUri.trim(), {
         dbName: 'campusconnect',
+        maxPoolSize: 10,
         serverSelectionTimeoutMS: 5000,
       })
       .then((conn) => {

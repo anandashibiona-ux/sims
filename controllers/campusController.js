@@ -1,3 +1,7 @@
+/**
+ * Implements campus module controllers: Academic Results + CSV import,
+ * Services Desk, Campus Calendar, Events Registration, Contact Mentors, and Fees.
+ */
 const crypto = require('crypto');
 const mongoose = require('mongoose');
 const User = require('../models/User');
@@ -16,7 +20,18 @@ const {
   validateName,
   validateEmail,
   validateDepartment,
+  parsePagination,
+  invalidateAdminStatsCache,
 } = require('../utils/helpers');
+
+function resolveCampusQueryPaging(query) {
+  const hasPaging =
+    (query.page !== undefined && query.page !== '') ||
+    (query.limit !== undefined && query.limit !== '');
+  if (!hasPaging) return { skip: 0, limit: 100 };
+  const { page, limit } = parsePagination(query, 10, 100, {});
+  return { skip: (page - 1) * limit, limit };
+}
 
 const GRADE_POINTS = { O: 10, 'A+': 9, A: 8, 'B+': 7, B: 6, C: 5, P: 4, F: 0 };
 const ALLOWED_GRADES = new Set(Object.keys(GRADE_POINTS));
@@ -43,17 +58,15 @@ async function cleanupStudentCampusData(studentIds, session = null) {
   const ids = (Array.isArray(studentIds) ? studentIds : [studentIds]).filter(Boolean);
   if (ids.length === 0) return;
   const opts = session ? { session } : {};
-  await Promise.all([
-    Result.deleteMany({ student: { $in: ids } }, opts),
-    ServiceRequest.deleteMany({ student: { $in: ids } }, opts),
-    MentorInquiry.deleteMany({ student: { $in: ids } }, opts),
-    FeeRecord.deleteMany({ student: { $in: ids } }, opts),
-    CampusEvent.updateMany(
-      { 'registrations.student': { $in: ids } },
-      { $pull: { registrations: { student: { $in: ids } } } },
-      opts
-    ),
-  ]);
+  await Result.deleteMany({ student: { $in: ids } }, opts);
+  await ServiceRequest.deleteMany({ student: { $in: ids } }, opts);
+  await MentorInquiry.deleteMany({ student: { $in: ids } }, opts);
+  await FeeRecord.deleteMany({ student: { $in: ids } }, opts);
+  await CampusEvent.updateMany(
+    { 'registrations.student': { $in: ids } },
+    { $pull: { registrations: { student: { $in: ids } } } },
+    opts
+  );
 }
 
 async function resolveStudentForUser(userId) {
@@ -191,10 +204,12 @@ const getResults = asyncHandler(async (req, res) => {
     filter.semester = semCheck.value;
   }
 
+  const { skip, limit } = resolveCampusQueryPaging(req.query);
   const docs = await Result.find(filter)
     .populate({ path: 'student', select: 'registrationNo department year user', populate: { path: 'user', select: 'name email' } })
     .sort({ semester: -1, createdAt: -1 })
-    .limit(500)
+    .skip(skip)
+    .limit(limit)
     .lean();
 
   const items = docs.map(formatResult);
@@ -286,6 +301,7 @@ const createResult = asyncHandler(async (req, res) => {
   const status = grade === 'F' ? 'fail' : 'pass';
 
   const doc = await Result.create({ ...clean, maxMarks, grade, status, publishedBy: req.user._id });
+  invalidateAdminStatsCache();
   const populated = await Result.findById(doc._id)
     .populate({ path: 'student', select: 'registrationNo department year user', populate: { path: 'user', select: 'name email' } })
     .lean();
@@ -334,6 +350,7 @@ const deleteResult = asyncHandler(async (req, res) => {
 
   const deleted = await Result.findByIdAndDelete(id).select('_id').lean();
   if (!deleted) return res.status(404).json({ success: false, message: 'Result record not found.' });
+  invalidateAdminStatsCache();
 
   return res.status(200).json({ success: true, message: 'Result deleted successfully', data: { id } });
 });
@@ -589,6 +606,7 @@ const importResultsCsv = asyncHandler(async (req, res) => {
   }
 
   const writeRes = await Result.bulkWrite(ops, { ordered: false });
+  invalidateAdminStatsCache();
   const createdCount = writeRes.upsertedCount || 0;
   const updatedCount = (writeRes.modifiedCount || 0) + Math.max(0, (writeRes.matchedCount || 0) - (writeRes.modifiedCount || 0));
   const importedCount = ops.length;
@@ -640,10 +658,12 @@ const getServices = asyncHandler(async (req, res) => {
     filter.status = req.query.status;
   }
 
+  const { skip, limit } = resolveCampusQueryPaging(req.query);
   const docs = await ServiceRequest.find(filter)
     .populate({ path: 'student', select: 'registrationNo department year user', populate: { path: 'user', select: 'name email' } })
     .sort({ createdAt: -1 })
-    .limit(200)
+    .skip(skip)
+    .limit(limit)
     .lean();
 
   return res.status(200).json({
@@ -682,6 +702,7 @@ const createServiceRequest = asyncHandler(async (req, res) => {
 
   const stu = await resolveStudentForUser(req.user._id);
   const doc = await ServiceRequest.create({ ...clean, student: stu._id });
+  invalidateAdminStatsCache();
   const populated = await ServiceRequest.findById(doc._id)
     .populate({ path: 'student', select: 'registrationNo department year user', populate: { path: 'user', select: 'name email' } })
     .lean();
@@ -723,6 +744,7 @@ const updateServiceRequest = asyncHandler(async (req, res) => {
     .lean();
 
   if (!updated) return res.status(404).json({ success: false, message: 'Service request not found.' });
+  invalidateAdminStatsCache();
 
   return res.status(200).json({
     success: true,
@@ -749,6 +771,7 @@ const deleteServiceRequest = asyncHandler(async (req, res) => {
   }
 
   await ServiceRequest.deleteOne({ _id: id });
+  invalidateAdminStatsCache();
   return res.status(200).json({ success: true, message: 'Service request cancelled', data: { id } });
 });
 
@@ -788,7 +811,8 @@ const getCalendarItems = asyncHandler(async (req, res) => {
     filter.date = { $gte: start, $lt: end };
   }
 
-  const docs = await CalendarItem.find(filter).sort({ date: 1, createdAt: 1 }).limit(300).lean();
+  const { skip, limit } = resolveCampusQueryPaging(req.query);
+  const docs = await CalendarItem.find(filter).sort({ date: 1, createdAt: 1 }).skip(skip).limit(limit).lean();
   return res.status(200).json({
     success: true,
     message: 'Calendar items fetched successfully',
@@ -924,7 +948,8 @@ const getEvents = asyncHandler(async (req, res) => {
   }
   const includeRegs = req.user.role === 'admin' && req.query.includeRegistrations === 'true';
 
-  let q = CampusEvent.find({}).sort({ eventDate: 1, createdAt: -1 }).limit(150);
+  const { skip, limit } = resolveCampusQueryPaging(req.query);
+  let q = CampusEvent.find({}).sort({ eventDate: 1, createdAt: -1 }).skip(skip).limit(limit);
   if (includeRegs) {
     q = q.populate({
       path: 'registrations.student',
@@ -999,6 +1024,7 @@ const createEvent = asyncHandler(async (req, res) => {
   if (errors) return res.status(400).json({ success: false, message: 'Validation failed', errors });
 
   const doc = await CampusEvent.create({ ...clean, createdBy: req.user._id });
+  invalidateAdminStatsCache();
   return res.status(201).json({
     success: true,
     message: 'Campus event created successfully',
@@ -1021,6 +1047,7 @@ const updateEvent = asyncHandler(async (req, res) => {
     })
     .lean();
   if (!doc) return res.status(404).json({ success: false, message: 'Event not found.' });
+  invalidateAdminStatsCache();
 
   return res.status(200).json({
     success: true,
@@ -1035,6 +1062,7 @@ const deleteEvent = asyncHandler(async (req, res) => {
 
   const deleted = await CampusEvent.findByIdAndDelete(id).select('_id').lean();
   if (!deleted) return res.status(404).json({ success: false, message: 'Event not found.' });
+  invalidateAdminStatsCache();
 
   return res.status(200).json({ success: true, message: 'Event deleted successfully', data: { id } });
 });
@@ -1106,10 +1134,12 @@ const cancelEventRegistration = asyncHandler(async (req, res) => {
  * ========================================================================== */
 
 function formatMentor(doc) {
+  const populatedUser = doc.user && typeof doc.user === 'object' && doc.user._id ? doc.user : null;
   return {
     id: doc._id,
-    userId: doc.user || null,
+    userId: populatedUser ? populatedUser._id : (doc.user || null),
     isFaculty: Boolean(doc.user),
+    hasPhoto: Boolean(populatedUser?.hasPhoto),
     name: doc.name,
     email: doc.email,
     department: doc.department,
@@ -1175,59 +1205,6 @@ async function syncFacultyMentorForUser(userDoc, overrides = {}) {
   }
 }
 
-async function syncAllFacultyMentors() {
-  const facultyUsers = await User.find({ role: 'faculty' })
-    .select('_id name email isActive')
-    .lean();
-  if (facultyUsers.length === 0) return;
-
-  const existingMentors = await Mentor.find({
-    $or: [
-      { user: { $in: facultyUsers.map((u) => u._id) } },
-      { email: { $in: facultyUsers.map((u) => u.email) } },
-    ],
-  }).lean();
-
-  const byUser = new Map();
-  const byEmail = new Map();
-  existingMentors.forEach((m) => {
-    if (m.user) byUser.set(String(m.user), m);
-    if (m.email) byEmail.set(String(m.email).toLowerCase(), m);
-  });
-
-  const bulkOps = [];
-  const toInsert = [];
-  for (const fac of facultyUsers) {
-    const uid = String(fac._id);
-    if (byUser.has(uid)) continue;
-    const emailMatch = byEmail.get(String(fac.email).toLowerCase());
-    if (emailMatch && !emailMatch.user) {
-      bulkOps.push({
-        updateOne: {
-          filter: { _id: emailMatch._id, user: null },
-          update: { $set: { user: fac._id, name: fac.name, isActive: Boolean(fac.isActive) } },
-        },
-      });
-    } else {
-      toInsert.push({
-        user: fac._id,
-        name: fac.name,
-        email: fac.email,
-        department: 'Academic Faculty',
-        designation: 'Faculty Mentor',
-        officeRoom: 'Faculty Block',
-        officeHours: 'Mon – Fri · 2:00 PM – 4:00 PM',
-        specialization: 'Academic advising & student mentorship',
-        isActive: Boolean(fac.isActive),
-        createdBy: fac._id,
-      });
-    }
-  }
-
-  if (bulkOps.length > 0) await Mentor.bulkWrite(bulkOps).catch(() => {});
-  if (toInsert.length > 0) await Mentor.insertMany(toInsert, { ordered: false }).catch(() => {});
-}
-
 function formatInquiry(doc) {
   const stu = formatStudentRef(doc.student);
   const m = doc.mentor && typeof doc.mentor === 'object' ? doc.mentor : null;
@@ -1248,10 +1225,15 @@ function formatInquiry(doc) {
 }
 
 const getMentors = asyncHandler(async (req, res) => {
-  await syncAllFacultyMentors();
   const showAll = req.user.role === 'admin' && req.query.all === 'true';
   const filter = showAll ? {} : { isActive: true };
-  const docs = await Mentor.find(filter).sort({ isActive: -1, name: 1 }).limit(150).lean();
+  const { skip, limit } = resolveCampusQueryPaging(req.query);
+  const docs = await Mentor.find(filter)
+    .populate({ path: 'user', select: 'hasPhoto' })
+    .sort({ isActive: -1, name: 1 })
+    .skip(skip)
+    .limit(limit)
+    .lean();
 
   return res.status(200).json({
     success: true,
@@ -1261,11 +1243,32 @@ const getMentors = asyncHandler(async (req, res) => {
 });
 
 const getMyMentorProfile = asyncHandler(async (req, res) => {
-  const mentor = await syncFacultyMentorForUser(req.user);
+  const mentor = await Mentor.findOne({ user: req.user._id }).lean();
+  if (!mentor) {
+    return res.status(200).json({
+      success: true,
+      message: 'Mentor profile fetched successfully',
+      data: {
+        id: null,
+        userId: req.user._id,
+        name: req.user.name,
+        email: req.user.email,
+        department: 'Academic Faculty',
+        designation: 'Faculty Mentor',
+        officeRoom: 'Faculty Block',
+        officeHours: 'Mon – Fri · 2:00 PM – 4:00 PM',
+        specialization: 'Academic advising & student mentorship',
+        isActive: Boolean(req.user.isActive),
+        hasPhoto: Boolean(req.user.hasPhoto),
+        isFaculty: true,
+        createdAt: req.user.createdAt,
+      },
+    });
+  }
   return res.status(200).json({
     success: true,
     message: 'Mentor profile fetched successfully',
-    data: formatMentor(mentor),
+    data: formatMentor({ ...mentor, user: { _id: req.user._id, hasPhoto: req.user.hasPhoto } }),
   });
 });
 
@@ -1312,6 +1315,7 @@ const updateMyMentorProfile = asyncHandler(async (req, res) => {
   }
 
   const mentor = await syncFacultyMentorForUser(req.user, updates);
+  invalidateAdminStatsCache();
   return res.status(200).json({
     success: true,
     message: 'Mentor profile updated successfully',
@@ -1373,6 +1377,7 @@ const createMentor = asyncHandler(async (req, res) => {
   if (errors) return res.status(400).json({ success: false, message: 'Validation failed', errors });
 
   const doc = await Mentor.create({ ...clean, createdBy: req.user._id });
+  invalidateAdminStatsCache();
   return res.status(201).json({
     success: true,
     message: 'Mentor added successfully',
@@ -1389,6 +1394,7 @@ const updateMentor = asyncHandler(async (req, res) => {
 
   const doc = await Mentor.findByIdAndUpdate(id, { $set: clean }, { new: true }).lean();
   if (!doc) return res.status(404).json({ success: false, message: 'Mentor not found.' });
+  invalidateAdminStatsCache();
 
   return res.status(200).json({
     success: true,
@@ -1405,6 +1411,7 @@ const deleteMentor = asyncHandler(async (req, res) => {
   if (!deleted) return res.status(404).json({ success: false, message: 'Mentor not found.' });
 
   await MentorInquiry.deleteMany({ mentor: id });
+  invalidateAdminStatsCache();
   return res.status(200).json({ success: true, message: 'Mentor removed successfully', data: { id } });
 });
 
@@ -1414,18 +1421,27 @@ const getMentorInquiries = asyncHandler(async (req, res) => {
     const stu = await resolveStudentForUser(req.user._id);
     filter.student = stu._id;
   } else if (req.user.role === 'faculty') {
-    const myMentor = await syncFacultyMentorForUser(req.user);
+    const myMentor = await Mentor.findOne({ user: req.user._id }).select('_id').lean();
+    if (!myMentor) {
+      return res.status(200).json({
+        success: true,
+        message: 'Mentor inquiries fetched successfully',
+        data: { items: [] },
+      });
+    }
     filter.mentor = myMentor._id;
   }
   if (req.query.status && ['open', 'replied', 'resolved'].includes(req.query.status)) {
     filter.status = req.query.status;
   }
 
+  const { skip, limit } = resolveCampusQueryPaging(req.query);
   const docs = await MentorInquiry.find(filter)
     .populate('mentor', 'name email department designation')
     .populate({ path: 'student', select: 'registrationNo department year user', populate: { path: 'user', select: 'name email' } })
     .sort({ createdAt: -1 })
-    .limit(200)
+    .skip(skip)
+    .limit(limit)
     .lean();
 
   return res.status(200).json({
@@ -1458,6 +1474,7 @@ const createMentorInquiry = asyncHandler(async (req, res) => {
 
   const stu = await resolveStudentForUser(req.user._id);
   const created = await MentorInquiry.create({ ...clean, student: stu._id });
+  invalidateAdminStatsCache();
   const populated = await MentorInquiry.findById(created._id)
     .populate('mentor', 'name email department designation')
     .populate({ path: 'student', select: 'registrationNo department year user', populate: { path: 'user', select: 'name email' } })
@@ -1514,6 +1531,7 @@ const updateMentorInquiry = asyncHandler(async (req, res) => {
     .populate({ path: 'student', select: 'registrationNo department year user', populate: { path: 'user', select: 'name email' } })
     .lean();
   if (!updated) return res.status(404).json({ success: false, message: 'Inquiry not found.' });
+  invalidateAdminStatsCache();
 
   return res.status(200).json({
     success: true,
@@ -1586,10 +1604,12 @@ const getFees = asyncHandler(async (req, res) => {
     filter.status = req.query.status;
   }
 
+  const { skip, limit } = resolveCampusQueryPaging(req.query);
   const docs = await FeeRecord.find(filter)
     .populate({ path: 'student', select: 'registrationNo department year user', populate: { path: 'user', select: 'name email' } })
     .sort({ dueDate: -1, createdAt: -1 })
-    .limit(300)
+    .skip(skip)
+    .limit(limit)
     .lean();
 
   const items = docs.map(formatFee);
@@ -1671,6 +1691,7 @@ const createFee = asyncHandler(async (req, res) => {
   }
 
   const created = await FeeRecord.create({ ...clean, createdBy: req.user._id });
+  invalidateAdminStatsCache();
   const populated = await FeeRecord.findById(created._id)
     .populate({ path: 'student', select: 'registrationNo department year user', populate: { path: 'user', select: 'name email' } })
     .lean();
@@ -1702,6 +1723,7 @@ const updateFee = asyncHandler(async (req, res) => {
     existing.receiptNo = '';
   }
   await existing.save();
+  invalidateAdminStatsCache();
 
   const populated = await FeeRecord.findById(existing._id)
     .populate({ path: 'student', select: 'registrationNo department year user', populate: { path: 'user', select: 'name email' } })
@@ -1720,6 +1742,7 @@ const deleteFee = asyncHandler(async (req, res) => {
 
   const deleted = await FeeRecord.findByIdAndDelete(id).select('_id').lean();
   if (!deleted) return res.status(404).json({ success: false, message: 'Fee record not found.' });
+  invalidateAdminStatsCache();
 
   return res.status(200).json({ success: true, message: 'Fee record deleted', data: { id } });
 });
@@ -1751,6 +1774,7 @@ const submitFeePayment = asyncHandler(async (req, res) => {
   fee.paymentMode = req.body.paymentMode;
   fee.paymentRef = refCheck.value;
   await fee.save();
+  invalidateAdminStatsCache();
 
   const populated = await FeeRecord.findById(fee._id)
     .populate({ path: 'student', select: 'registrationNo department year user', populate: { path: 'user', select: 'name email' } })
@@ -1796,7 +1820,6 @@ const getStudentCampusSnapshot = asyncHandler(async (req, res) => {
 module.exports = {
   cleanupStudentCampusData,
   syncFacultyMentorForUser,
-  syncAllFacultyMentors,
   getResults,
   createResult,
   importResultsCsv,

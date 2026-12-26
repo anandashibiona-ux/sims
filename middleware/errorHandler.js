@@ -1,9 +1,9 @@
+/**
+ * Central Express error handler mapping validation, auth, upload, and DB errors
+ * into safe `{ success: false, message }` JSON responses without stack leaks.
+ */
 const multer = require('multer');
 
-/**
- * Central Express error handler.
- * Maps Mongoose, JWT, Multer, JSON parsing, and application errors to safe HTTP responses.
- */
 function errorHandler(err, req, res, next) {
   if (res.headersSent) {
     return next(err);

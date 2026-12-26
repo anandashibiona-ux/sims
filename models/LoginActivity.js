@@ -1,3 +1,7 @@
+/**
+ * Mongoose audit log storing sign-in attempts (success/failed) with IP address.
+ * Written by authController.login and queried by auth/admin activity controllers.
+ */
 const mongoose = require('mongoose');
 
 const loginActivitySchema = new mongoose.Schema({

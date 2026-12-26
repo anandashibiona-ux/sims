@@ -1,3 +1,7 @@
+/**
+ * CLI utility that generates an expired HS256 JWT token for Postman RBAC tests.
+ * Uses JWT_SECRET from .env without modifying the database.
+ */
 require('dotenv').config();
 const jwt = require('jsonwebtoken');
 

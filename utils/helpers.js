@@ -1,3 +1,8 @@
+/**
+ * Shared validation regexes, field validators, pagination parser,
+ * image magic-byte check, and transactional student creation helpers.
+ * Used across auth, student, admin, file, showcase, and campus controllers.
+ */
 const mongoose = require('mongoose');
 const User = require('../models/User');
 const Student = require('../models/Student');
@@ -10,6 +15,37 @@ const PASSWORD_DIGIT_REGEX = /\d/;
 
 function isPlainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+/**
+ * Verify that an uploaded image buffer's header bytes match JPEG, PNG, or WebP.
+ */
+function hasValidImageMagicBytes(buffer, bytesRead, mimetype) {
+  if (!buffer || bytesRead < 3) return false;
+  if (mimetype === 'image/jpeg') {
+    return buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+  }
+  if (mimetype === 'image/png') {
+    return (
+      bytesRead >= 8 &&
+      buffer[0] === 0x89 &&
+      buffer[1] === 0x50 &&
+      buffer[2] === 0x4e &&
+      buffer[3] === 0x47 &&
+      buffer[4] === 0x0d &&
+      buffer[5] === 0x0a &&
+      buffer[6] === 0x1a &&
+      buffer[7] === 0x0a
+    );
+  }
+  if (mimetype === 'image/webp') {
+    return (
+      bytesRead >= 12 &&
+      buffer.toString('ascii', 0, 4) === 'RIFF' &&
+      buffer.toString('ascii', 8, 12) === 'WEBP'
+    );
+  }
+  return false;
 }
 
 function escapeRegex(text) {
@@ -264,12 +300,14 @@ async function createStudentAccount(clean) {
     async (session) => {
       const [userDoc] = await User.create([userData], { session });
       const [studentDoc] = await Student.create([{ ...studentData, user: userDoc._id }], { session });
+      invalidateAdminStatsCache();
       return { userDoc, studentDoc };
     },
     async () => {
       const userDoc = await User.create(userData);
       try {
         const studentDoc = await Student.create({ ...studentData, user: userDoc._id });
+        invalidateAdminStatsCache();
         return { userDoc, studentDoc };
       } catch (studentErr) {
         await User.findByIdAndDelete(userDoc._id).catch(() => {});
@@ -279,9 +317,33 @@ async function createStudentAccount(clean) {
   );
 }
 
+// 30-second in-memory cache for aggregate admin summary counts only.
+// Never cache authentication checks, roles, permissions, or personal user/student data.
+const ADMIN_STATS_CACHE_TTL_MS = 30 * 1000;
+let adminStatsCache = { data: null, expiresAt: 0 };
+
+function getCachedAdminStats() {
+  if (adminStatsCache.data && Date.now() < adminStatsCache.expiresAt) {
+    return adminStatsCache.data;
+  }
+  return null;
+}
+
+function setCachedAdminStats(data) {
+  adminStatsCache = {
+    data,
+    expiresAt: Date.now() + ADMIN_STATS_CACHE_TTL_MS,
+  };
+}
+
+function invalidateAdminStatsCache() {
+  adminStatsCache = { data: null, expiresAt: 0 };
+}
+
 module.exports = {
   EMAIL_REGEX,
   isPlainObject,
+  hasValidImageMagicBytes,
   escapeRegex,
   validateStringField,
   validateName,
@@ -296,4 +358,7 @@ module.exports = {
   runWithTransactionFallback,
   validateStudentCreatePayload,
   createStudentAccount,
+  getCachedAdminStats,
+  setCachedAdminStats,
+  invalidateAdminStatsCache,
 };

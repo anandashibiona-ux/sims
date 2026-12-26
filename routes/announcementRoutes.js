@@ -1,3 +1,7 @@
+/**
+ * Express routes for role-scoped campus announcements (/api/announcements/*).
+ * Enforces RBAC before delegating to controllers/announcementController.js.
+ */
 const express = require('express');
 const authMiddleware = require('../middleware/authMiddleware');
 const { allowRoles } = require('../middleware/roleMiddleware');

@@ -1,3 +1,7 @@
+/**
+ * Mongoose Student profile model linked 1-to-1 with a User account.
+ * Stores academic metadata (registrationNo, department, year, phone, address).
+ */
 const mongoose = require('mongoose');
 
 const REG_NO_REGEX = /^[A-Za-z0-9/-]{3,30}$/;
@@ -59,18 +63,14 @@ const studentSchema = new mongoose.Schema({
     type: Boolean,
     default: false,
   },
-  coverImage: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'CampusImage',
-    default: null,
-  },
   createdAt: {
     type: Date,
     default: Date.now,
   },
 });
 
-studentSchema.index({ department: 1, year: 1 });
+studentSchema.index({ department: 1, year: 1, createdAt: -1 });
+studentSchema.index({ year: 1, createdAt: -1 });
 studentSchema.index({ createdAt: -1 });
 
 module.exports = mongoose.model('Student', studentSchema);

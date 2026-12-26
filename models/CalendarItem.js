@@ -1,3 +1,7 @@
+/**
+ * Mongoose model storing academic calendar entries (exams, holidays, deadlines).
+ * Published by Admin and queried by all authenticated portal roles.
+ */
 const mongoose = require('mongoose');
 
 const calendarItemSchema = new mongoose.Schema({

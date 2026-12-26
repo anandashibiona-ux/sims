@@ -39,7 +39,7 @@
       img.alt = '';
       img.width = 48;
       img.height = 48;
-      img.loading = 'eager';
+      img.decoding = 'async';
       img.addEventListener('load', () => {
         if (!img.naturalWidth || !img.naturalHeight) {
           img.remove();

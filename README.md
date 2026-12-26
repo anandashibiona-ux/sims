@@ -23,7 +23,7 @@ SIMS – Student Information Management System is a full-stack college portal bu
 
 ## Technology Stack
 
-- **Runtime & Backend**: Node.js (18+; 20/22 LTS recommended; verified on v26.15.0), Express.js 4.x (CommonJS)
+- **Runtime & Backend**: Node.js (18+; 20/22 LTS recommended; verified on v26.15.0), Express.js 4.x (CommonJS), `compression`
 - **Database & ODM**: MongoDB Atlas, Mongoose 8.x
 - **Security**: `bcrypt`, `jsonwebtoken`, `helmet`, `express-rate-limit`, `dotenv`
 - **File Handling & Streams**: `multer` 2.x (`memoryStorage`), Node built-in `stream`
@@ -66,12 +66,15 @@ SIMS/
 │   ├── adminRoutes.js          # /api/admin/* routes guarded by authMiddleware + allowRoles('admin')
 │   └── announcementRoutes.js   # /api/announcements/* routes with role & ownership guards
 ├── utils/
-│   ├── generateToken.js        # Signs HS256 JWT containing only { id, role }
+│   ├── asyncHandler.js         # Wraps async controllers to forward rejected promises to errorHandler
 │   ├── csvStream.js            # Readable cursor wrapper, CSV Transform stream, formula injection sanitizer
-│   └── asyncHandler.js         # Wraps async controllers to forward rejected promises to errorHandler
+│   ├── generateToken.js        # Signs HS256 JWT containing only { id, role }
+│   └── helpers.js              # Input validation, pagination, magic-byte check, transaction fallback & stats cache
 ├── scripts/
-│   ├── seedAdmin.js            # Seeds the sole admin account from ADMIN_* env variables safely
-│   └── makeExpiredToken.js     # Generates an already-expired HS256 token for Postman test #12
+│   ├── backfillFacultyMentors.js # Idempotent backfill creating Mentor profiles for existing faculty accounts
+│   ├── makeExpiredToken.js     # Generates an already-expired HS256 token for Postman test #12
+│   ├── migrateStudentCovers.js # Idempotent migration (--dry-run) moving Student.coverImage to User.coverImage
+│   └── seedAdmin.js            # Seeds the sole admin account from ADMIN_* env variables safely
 ├── uploads/
 │   ├── profile-photos/.gitkeep # Profile photo folder placeholder
 │   └── showcase/.gitkeep       # Campus showcase upload directory (SHOWCASE_UPLOAD_DIR; ignored by git)
@@ -239,7 +242,7 @@ All styling resides in `public/css/style.css` using `data-app` on `<body>` and `
   - **Dark Tokens**: canvas `#0b0d10`, surface `#12151a`, surface-2 `#181c23`, border `#1f242c`, text `#e5e7eb`, muted `#9ca3af`, primary ink-inverse `#e5e7eb` (`#111827` foreground).
 - **Self-Hosted Typography & Icons**: `Plus Jakarta Sans` (Campus Fresh display headings), `Inter` (UI body copy), and `JetBrains Mono` (Command Center KPIs, registration numbers, IPs, timestamps) loaded locally from `/assets/fonts/*.woff2` (`font-src 'self'`); UI icons served from `public/assets/icons.svg`.
 - **Resilient Avatars**: `CampusUI.renderAvatar` renders a name-hashed gradient initials fallback while photos load or on `error`/`naturalWidth === 0`, frames images with a white 3px `.avatar-ring` + 1px `.avatar::after` inner border (keeping dark portraits legible), and places a light studio `#f6f4ee -> #ccfbf1` backdrop behind transparent PNG cutouts so no avatar ever turns into an unexplained black disc.
-- **Ghost-Free Motion & Reduced Motion**: `CampusUI.swapView()` transitions student hash views sequentially (hide outgoing -> wait -> mount incoming guarded by sequence ID) so overlapping views never stack; header/sidebar nav groups use a shared CSS-variable gliding highlight (`--glide-x`/`--glide-w`, `--glide-y`/`--glide-h`) with vertical slot-roll labels on the landing nav and center-growing active 3px bars; primary/secondary CTA buttons use a left-to-right `scaleX(0→1)` fill-sweep. Under `@media (prefers-reduced-motion: reduce)`, transitions collapse globally and the **Home page "Our team" marquee shows a static wrapped row (deliberate reduced-motion exception)** instead of continuously scrolling.
+- **Ghost-Free Motion, Bubble Theme Toggle & Reduced Motion**: `CampusUI.swapView()` performs gapless swaps between Student Home and sub-views and skips outer-shell re-animation when switching sub-views within `#viewSubShell`, preventing white-screen flicker during navigation. Toggling light/dark mode triggers a center-origin circular bubble clip-path wipe (`document.startViewTransition` via `html.theme-bubble-vt` with a fixed `.theme-bubble-overlay` fallback). Header/sidebar nav groups use a shared CSS-variable gliding highlight (`--glide-x`/`--glide-w`, `--glide-y`/`--glide-h`) with vertical slot-roll labels on the landing nav and center-growing active 3px bars; primary/secondary CTA buttons use a left-to-right `scaleX(0→1)` fill-sweep. Under `@media (prefers-reduced-motion: reduce)`, transitions collapse globally (switching theme/views immediately) and the **Home page "Our team" marquee shows a static wrapped row (deliberate reduced-motion exception)** instead of continuously scrolling.
 - **Our Team Marquee Data (`public/data/partners.json` & `public/js/marquee.js`)**: Lists `{ "name", "image" }` objects rendered as 48px squircle tiles (`--avatar-radius: 28%`) + names (`600` weight, non-interactive `pointer-events: none`, missing images fall back to initials tiles). Ships sample `"Team member 1..3"` entries; drop real photos into `public/assets/partners/` and edit `public/data/partners.json`. The moving track carries `aria-hidden="true"` while an `.sr-only` list exposes names to screen readers, keeping `animation-play-state: running !important` across hover/focus/active states at `data-speed="60"` px/s.
 - **Rounded-Rectangle Controls & Squircle Avatars**: Interactive buttons use `40×40` rounded rectangles (`12px` radius, tinted hover, visible focus ring) including rounded-chip user menus (`avatar + name + chevron`); zero circular (`50%`) `<button>` elements. Avatars share `--avatar-radius: 28%` with a light studio backdrop and crisp border framing.
 - **CSP Hygiene**: Zero inline `<script>`, zero inline `style="..."` HTML attributes, zero inline `on*=` handlers, and zero `innerHTML` usage with untrusted input.
@@ -270,7 +273,10 @@ Status codes used: `200`, `201`, `400`, `401`, `403`, `404`, `409`, `413`, `415`
 | `GET` | `/api/health` | Public | Server health check |
 | `POST` | `/api/auth/register` | Public (rate-limited) | Student self-registration (`student` role only) |
 | `POST` | `/api/auth/login` | Public (rate-limited) | Login; records `LoginActivity`, returns JWT + `redirectTo` |
-| `GET` | `/api/auth/me` | Any logged-in user | Current user info (+ `student` profile when role is `student`) |
+| `GET` | `/api/auth/me` | Any logged-in user | Current user info (`hasPhoto`, `coverImageId` + `student` profile when role is `student`) |
+| `POST / GET` | `/api/auth/profile/photo` | Any logged-in user | Upload (`multipart/form-data`, field `photo`, <= 2 MB) or fetch own portrait from MongoDB (`User.photoData`) |
+| `PUT` | `/api/auth/profile/cover` | Any logged-in user | Update own active `CampusImage` profile cover (`{ coverImageId }`) or reset to `null` (Faculty & Admin cover picker; Students also support `/api/students/profile/cover`) |
+| `GET` | `/api/auth/users/:id/photo` | Authenticated (RBAC-scoped) | Serves Faculty/Admin portraits (and Mentor directory cards) to any logged-in user; blocks cross-student portrait reads (`403`) |
 | `PUT` | `/api/auth/change-password` | Any logged-in user | Verify current password, enforce complexity & non-reuse, update via `user.save()` |
 | `GET` | `/api/auth/activity` | Any logged-in user | Last 10 `LoginActivity` records (`loginTime`, `status`, `ipAddress`) for caller only |
 | `POST` | `/api/auth/logout` | Any logged-in user | Stateless logout acknowledgement |
@@ -402,7 +408,7 @@ curl -X DELETE http://localhost:5000/api/students/<STUDENT_ID> \
 1. **Admin Upload (`POST /api/showcase`)**: `uploadShowcaseMiddleware` in `uploadMiddleware.js` stores up to 10 `images` (`5 MB` each, JPEG/PNG/WebP) in `SHOWCASE_UPLOAD_DIR` (`uploads/showcase`) using `crypto.randomUUID()` filenames; it is never statically exposed.
 2. **Server Guards**: `showcaseController.js` enforces a hard maximum of `12` stored `CampusImage` records (existing + incoming) and verifies image magic bytes on every uploaded file—deleting all files in the batch if any file fails (`415`) or exceeds the cap (`400`).
 3. **Management & Deletion**: Admin edits titles, `isActive`, and `sortOrder` via `PATCH /api/showcase/:id`. Deleting (`DELETE /api/showcase/:id`) deletes the document, clears matching `Student.coverImage` references back to `null`, and unlinks the file cleanly (`ENOENT` ignored).
-4. **Student Cover Picker (`PUT /api/students/profile/cover`)**: Students browse active showcase thumbnails via blob fetches (`GET /api/showcase/:id/image` with `Cache-Control: private, max-age=3600` & `ETag`) or choose the built-in Campus Skyline SVG (`coverImageId: null`). Inactive or missing covers resolve automatically to `coverImageId: null`.
+4. **Student, Faculty & Admin Cover Picker (`PUT /api/students/profile/cover` & `PUT /api/auth/profile/cover`)**: Students, Faculty, and Admins all have a cover-banner header + pencil picker modal (and portrait upload via `User.photoData` in MongoDB for Faculty/Admin) browsing active showcase thumbnails via blob fetches (`GET /api/showcase/:id/image` with `Cache-Control: private, max-age=3600` & `ETag`) or choosing the built-in Campus Skyline SVG (`coverImageId: null`). Inactive or missing covers resolve automatically to `coverImageId: null`.
 
 ---
 
@@ -487,5 +493,5 @@ curl -X DELETE http://localhost:5000/api/students/<STUDENT_ID> \
 - **Sequential `swapView()` student routing**: Replaces overlapping View Transition + CSS entrance fades with a sequence-guarded sequential fade-out -> hide -> mount -> slide-in pipeline so rapid hash and browser Back transitions never stack two views on screen simultaneously.
 - **Custom `<select>` chevron via `data:image/svg+xml` + `::picker-icon` reset**: Uses inline data-URI chevron styling allowed under `img-src 'self' data: blob:` alongside `appearance: none` and `select::picker-icon { display: none; }` so both standalone Chromium and embedded WebViews render a single consistent arrow.
 - **Client-side storage keys (`public/js/config.js`)**: Centralizes `sims_token`, `sims_theme`, `sims_last_seen_announcements`, and `sims_admin_sidebar_collapsed` in `window.SIMS_STORAGE_KEYS` inside `try/catch` blocks so preferences and unread indicators work reliably across pages.
-- **Vercel Deployment Support (`server.js` & `config/db.js`)**: Exports the Express `app` directly for Vercel Fluid Compute, enables `app.set('trust proxy', 1)`, caches `mongoose.connect` across warm invocations, serves `public/` via Vercel CDN, and persists uploaded photos in MongoDB (`StudentPhoto`) rather than ephemeral local disk.
+- **Vercel Deployment Support (`server.js` & `config/db.js`)**: Exports the Express `app` directly for Vercel Fluid Compute, enables `app.set('trust proxy', 1)` when `VERCEL=1` or `TRUST_PROXY=1`, caches `mongoose.connect` across warm invocations, serves `public/` via Vercel CDN, and persists uploaded photos in MongoDB (`StudentPhoto`) rather than ephemeral local disk.
 - **HTTPS Required in Production**: Deploy behind a TLS-terminating platform (Vercel, Render, Railway, or reverse proxy) with `NODE_ENV=production` so credentials, JWTs, and profile photos are encrypted in transit.

@@ -1,3 +1,7 @@
+/**
+ * Mongoose model for faculty advisors and mentors listed in the mentor directory.
+ * Linked optionally to User accounts and referenced by MentorInquiry.
+ */
 const mongoose = require('mongoose');
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -69,6 +73,7 @@ const mentorSchema = new mongoose.Schema({
   },
 });
 
+mentorSchema.index({ isActive: -1, name: 1 });
 mentorSchema.index({ isActive: 1, department: 1, createdAt: 1 });
 mentorSchema.index({ user: 1 }, { unique: true, partialFilterExpression: { user: { $type: 'objectId' } } });
 

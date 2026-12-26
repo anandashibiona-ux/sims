@@ -1,3 +1,7 @@
+/**
+ * Mongoose model for role-scoped campus announcements (all, students, faculty).
+ * Read and managed by controllers/announcementController.js and admin stats.
+ */
 const mongoose = require('mongoose');
 
 const announcementSchema = new mongoose.Schema({

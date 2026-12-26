@@ -1,5 +1,6 @@
 /**
- * Wrap an async Express route handler so rejected promises are passed to next(err).
+ * Async route wrapper that forwards any rejected promise to Express errorHandler.
+ * Used by all controller handlers to avoid repetitive try/catch blocks.
  */
 function asyncHandler(fn) {
   return function wrappedHandler(req, res, next) {

@@ -30,7 +30,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     wireSegmented,
     bindRefreshButton,
     createFocusTrap,
-    countUnreadAnnouncements,
     markAnnouncementsSeen,
     buildEmptyState,
     renderBellPopoverList,
@@ -326,7 +325,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const palette = ['tile-teal', 'tile-coral', 'tile-sun', 'tile-sky', 'tile-violet', 'tile-lime', 'tile-ink'];
     const detailColors = ['c-teal', 'c-coral', 'c-sun', 'c-violet'];
     let prevFirst = '';
-    try { prevFirst = sessionStorage.getItem('sims_tile_first') || ''; } catch (e) {}
+    try { prevFirst = sessionStorage.getItem('sims_tile_first') || ''; } catch (_) { /* ignore storage */ }
 
     const shuffle = (arr) => {
       const copy = arr.slice();
@@ -339,7 +338,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const picked = shuffle(palette);
     if (prevFirst && picked[0] === prevFirst) picked.push(picked.shift());
-    try { sessionStorage.setItem('sims_tile_first', picked[0]); } catch (e) {}
+    try { sessionStorage.setItem('sims_tile_first', picked[0]); } catch (_) { /* ignore storage */ }
 
     document.querySelectorAll('#homeModuleGrid .module-card').forEach((card, idx) => {
       const colorClass = picked[idx % picked.length];
@@ -390,7 +389,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
   updateClock();
-  setInterval(updateClock, 1000);
+  let clockTimer = document.hidden ? null : setInterval(updateClock, 1000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      if (clockTimer) {
+        clearInterval(clockTimer);
+        clockTimer = null;
+      }
+    } else {
+      updateClock();
+      if (!clockTimer) clockTimer = setInterval(updateClock, 1000);
+    }
+  });
 
   function getGreetingPrefix() {
     const hour = new Date().getHours();
@@ -723,7 +733,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           pill.setAttribute('aria-current', isActive ? 'page' : 'false');
         });
 
-        Object.entries(SUBVIEWS).forEach(([key, v]) => {
+        Object.values(SUBVIEWS).forEach((v) => {
           v.panel.classList.add('hidden');
           v.panel.classList.remove('view-enter');
         });
@@ -1232,6 +1242,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         mentors.forEach((m, idx) => {
           const av = dom('span');
           renderAvatar(av, { name: m.name, sizeClass: 'avatar-md', colorShift: idx });
+          if (m.hasPhoto && m.userId) {
+            fetchCachedPhoto(`/api/auth/users/${m.userId}/photo`)
+              .then((url) => { if (url) renderAvatar(av, { name: m.name, photoUrl: url, sizeClass: 'avatar-md', colorShift: idx }); })
+              .catch(() => {});
+          }
           stuMentorDirectory.appendChild(
             dom('article', { className: 'campus-item-card' },
               dom('div', { className: 'user-cell' }, av,
@@ -1581,7 +1596,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (opt.isDefault && skylineTpl) {
         thumbEl.appendChild(cloneSkylineSvg(`opt_${idx}`));
       } else {
-        const img = dom('img', { className: 'cs-thumb-img hidden', attrs: { alt: opt.title } });
+        const img = dom('img', { className: 'cs-thumb-img hidden', attrs: { alt: opt.title, decoding: 'async' } });
         const ph = dom('span', { className: 'eyebrow', text: 'Loading...' });
         thumbEl.append(ph, img);
         fetchCachedPhoto(`/api/showcase/${idStr}/image`)

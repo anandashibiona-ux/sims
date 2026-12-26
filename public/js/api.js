@@ -37,6 +37,7 @@
       body = undefined,
       headers = {},
       skipAuthRedirect = false,
+      signal = undefined,
     } = options;
 
     const requestHeaders = { ...headers };
@@ -56,6 +57,7 @@
       method,
       headers: requestHeaders,
       body: requestBody,
+      signal,
     });
 
     if (response.status === 401 && !skipAuthRedirect) {
@@ -115,7 +117,7 @@
   /**
    * Fetch and cache a protected image Blob URL with request deduplication and bounded cache size.
    */
-  async function fetchCachedPhoto(endpoint) {
+  function fetchCachedPhoto(endpoint) {
     if (photoCache.has(endpoint)) {
       const url = photoCache.get(endpoint);
       photoCache.delete(endpoint);
@@ -229,7 +231,7 @@
         apiRequest('/api/auth/logout', { method: 'POST', skipAuthRedirect: true }),
         new Promise((resolve) => setTimeout(resolve, 1500)),
       ]);
-    } catch (err) {
+    } catch (_) {
       // Stateless logout: ignore network errors and clear client token regardless
     } finally {
       clearToken();

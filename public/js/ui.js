@@ -9,7 +9,7 @@
     try {
       const saved = localStorage.getItem(THEME_KEY);
       if (saved === 'dark' || saved === 'light') return saved;
-    } catch (err) {
+    } catch (_) {
       // Ignore storage access errors
     }
     if (
@@ -26,7 +26,7 @@
     document.documentElement.setAttribute('data-theme', next);
     try {
       localStorage.setItem(THEME_KEY, next);
-    } catch (err) {
+    } catch (_) {
       // Ignore storage access errors
     }
     document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
@@ -49,19 +49,59 @@
     return next;
   }
 
+  document.addEventListener('visibilitychange', () => {
+    document.documentElement.classList.toggle('tab-hidden', document.hidden);
+  });
+
   function toggleTheme() {
     const current = document.documentElement.getAttribute('data-theme');
-    document.documentElement.classList.add('theme-switching');
-    document.querySelectorAll('[data-theme-toggle] svg').forEach((svg) => {
-      svg.classList.add('theme-spin');
-      setTimeout(() => svg.classList.remove('theme-spin'), 260);
-    });
-    const next = applyTheme(current === 'dark' ? 'light' : 'dark');
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        document.documentElement.classList.remove('theme-switching');
+    const nextTarget = current === 'dark' ? 'light' : 'dark';
+    const reduced =
+      window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const spinIcons = () => {
+      document.querySelectorAll('[data-theme-toggle] svg').forEach((svg) => {
+        svg.classList.add('theme-spin');
+        setTimeout(() => svg.classList.remove('theme-spin'), 260);
       });
-    });
+    };
+
+    if (reduced) {
+      spinIcons();
+      return applyTheme(nextTarget);
+    }
+
+    if (typeof document.startViewTransition === 'function') {
+      const root = document.documentElement;
+      root.classList.add('theme-bubble-vt');
+      let applied = nextTarget;
+      try {
+        const vt = document.startViewTransition(() => {
+          root.classList.add('theme-switching');
+          applied = applyTheme(nextTarget);
+          spinIcons();
+        });
+        Promise.resolve(vt.finished).finally(() => {
+          root.classList.remove('theme-bubble-vt', 'theme-switching');
+        });
+        return applied;
+      } catch (_) {
+        root.classList.remove('theme-bubble-vt', 'theme-switching');
+      }
+    }
+
+    const bubble = document.createElement('div');
+    bubble.className = `theme-bubble-overlay is-${nextTarget}`;
+    bubble.setAttribute('aria-hidden', 'true');
+    if (document.body) document.body.appendChild(bubble);
+    requestAnimationFrame(() => bubble.classList.add('is-expanding'));
+    document.documentElement.classList.add('theme-switching');
+    spinIcons();
+    const next = applyTheme(nextTarget);
+    setTimeout(() => {
+      document.documentElement.classList.remove('theme-switching');
+      bubble.remove();
+    }, 480);
     return next;
   }
 
@@ -160,7 +200,7 @@
       const next = (prev + 1 + Math.floor(Math.random() * Math.max(1, count - 1))) % count;
       sessionStorage.setItem(storageKey, String(next));
       return next;
-    } catch (e) {
+    } catch (_) {
       return Math.floor(Math.random() * count);
     }
   }
@@ -178,10 +218,10 @@
     const tiles = document.querySelectorAll(tileSelector);
     if (tiles.length > 0) {
       let prevFirst = '';
-      try { prevFirst = sessionStorage.getItem('sims_tile_first') || ''; } catch (e) {}
+      try { prevFirst = sessionStorage.getItem('sims_tile_first') || ''; } catch (_) { /* ignore storage */ }
       const picked = shuffleArray(TILE_PALETTE);
       if (prevFirst && picked[0] === prevFirst) picked.push(picked.shift());
-      try { sessionStorage.setItem('sims_tile_first', picked[0]); } catch (e) {}
+      try { sessionStorage.setItem('sims_tile_first', picked[0]); } catch (_) { /* ignore storage */ }
       tiles.forEach((tile, idx) => {
         const isSm = tile.classList.contains('tile-sm');
         tile.className = `tile${isSm ? ' tile-sm' : ''} ${picked[idx % picked.length]}`;
@@ -225,6 +265,7 @@
       const img = document.createElement('img');
       img.className = 'avatar-img hidden';
       img.alt = `${name || 'User'} avatar`;
+      img.decoding = 'async';
       const dim =
         sizeClass === 'avatar-xl'
           ? 112
@@ -298,46 +339,32 @@
       Boolean(outgoingEl) && !outgoingEl.classList.contains('hidden');
     const sameVisible = outgoingEl === incomingEl && isOutVisible && !forceSwap;
 
-    const mountIncoming = () => {
-      if (seq !== viewSwapSeq) return;
-      if (outgoingEl && outgoingEl !== incomingEl) {
-        outgoingEl.classList.add('hidden');
-        outgoingEl.classList.remove('view-leaving-fwd', 'view-leaving-back');
-      }
+    if (sameVisible) {
       if (typeof onBeforeShow === 'function') onBeforeShow();
-      if (incomingEl) {
-        incomingEl.classList.remove(
-          'hidden',
-          'view-leaving-fwd',
-          'view-leaving-back',
-          'slide-in-left',
-          'slide-in-right',
-          'view-enter'
-        );
-        if (!reduced && !immediate) {
-          void incomingEl.offsetWidth;
-          incomingEl.classList.add(
-            direction === 'back' ? 'slide-in-left' : 'slide-in-right'
-          );
-        }
-      }
-    };
-
-    if (immediate || reduced || !isOutVisible || sameVisible) {
-      mountIncoming();
       return;
     }
 
-    outgoingEl.classList.remove('slide-in-left', 'slide-in-right', 'view-enter');
-    outgoingEl.classList.add(
-      direction === 'back' ? 'view-leaving-back' : 'view-leaving-fwd'
-    );
-    setTimeout(() => {
-      if (seq !== viewSwapSeq) return;
+    if (outgoingEl && outgoingEl !== incomingEl) {
       outgoingEl.classList.add('hidden');
-      outgoingEl.classList.remove('view-leaving-fwd', 'view-leaving-back');
-      requestAnimationFrame(mountIncoming);
-    }, 80);
+      outgoingEl.classList.remove('view-leaving-fwd', 'view-leaving-back', 'slide-in-left', 'slide-in-right', 'view-enter');
+    }
+    if (typeof onBeforeShow === 'function') onBeforeShow();
+    if (seq === viewSwapSeq && incomingEl) {
+      incomingEl.classList.remove(
+        'hidden',
+        'view-leaving-fwd',
+        'view-leaving-back',
+        'slide-in-left',
+        'slide-in-right',
+        'view-enter'
+      );
+      if (!reduced && !immediate) {
+        void incomingEl.offsetWidth;
+        incomingEl.classList.add(
+          direction === 'back' ? 'slide-in-left' : 'slide-in-right'
+        );
+      }
+    }
   }
 
   function applyStagger(container) {
@@ -392,7 +419,7 @@
       await navigator.clipboard.writeText(String(text || ''));
       if (global.CampusApi) global.CampusApi.showToast(label, 'success');
       return true;
-    } catch (err) {
+    } catch (_) {
       if (global.CampusApi) global.CampusApi.showToast('Copy failed', 'error');
       return false;
     }
@@ -493,7 +520,7 @@
     try {
       const val = localStorage.getItem(LAST_SEEN_KEY);
       return val ? new Date(val).getTime() : 0;
-    } catch (err) {
+    } catch (_) {
       return 0;
     }
   }
@@ -501,7 +528,7 @@
   function markAnnouncementsSeen() {
     try {
       localStorage.setItem(LAST_SEEN_KEY, new Date().toISOString());
-    } catch (err) {
+    } catch (_) {
       // Ignore storage access errors
     }
   }
@@ -686,7 +713,6 @@
   function initHeaderMenus({
     bellBtn,
     bellPopover,
-    bellList,
     bellBadge,
     userBtn,
     userMenu,
@@ -828,6 +854,8 @@
       buttons[selectedIndex].scrollIntoView({ block: 'nearest' });
     }
 
+    let searchAbort = null;
+
     async function renderResults(query) {
       const q = query.trim().toLowerCase();
       const filtered = (staticActions || []).filter(
@@ -837,15 +865,23 @@
           (a.hint && a.hint.toLowerCase().includes(q))
       );
 
+      if (searchAbort) {
+        searchAbort.abort();
+        searchAbort = null;
+      }
+
       let combined = filtered.slice();
       if (
         (role === 'admin' || role === 'faculty') &&
         q.length >= 2 &&
         global.CampusApi
       ) {
+        const controller = new AbortController();
+        searchAbort = controller;
         try {
           const res = await global.CampusApi.apiRequest(
-            `/api/students?search=${encodeURIComponent(query.trim())}&limit=5`
+            `/api/students?search=${encodeURIComponent(query.trim())}&limit=5`,
+            { signal: controller.signal }
           );
           const students = (res.data && res.data.items) || [];
           const studentHits = students.map((s) => ({
@@ -856,7 +892,9 @@
           }));
           combined = studentHits.concat(combined);
         } catch (err) {
-          // Keep static hits if live search errors
+          if (err && err.name === 'AbortError') return;
+        } finally {
+          if (searchAbort === controller) searchAbort = null;
         }
       }
 
@@ -865,7 +903,7 @@
 
     input.addEventListener('input', () => {
       clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(() => renderResults(input.value), 180);
+      debounceTimer = setTimeout(() => renderResults(input.value), 250);
     });
 
     input.addEventListener('keydown', (e) => {
@@ -1236,6 +1274,315 @@
     });
   }
 
+  function createCampusSkylineSvg(idPrefix = 'sky') {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('class', 'cover-skyline-svg');
+    svg.setAttribute('viewBox', '0 0 1200 320');
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+    svg.setAttribute('aria-hidden', 'true');
+
+    const el = (tag, attrs = {}, children = []) => {
+      const n = document.createElementNS(ns, tag);
+      Object.entries(attrs).forEach(([k, v]) => n.setAttribute(k, String(v)));
+      children.forEach((c) => n.appendChild(c));
+      return n;
+    };
+
+    const gId = `${idPrefix}SkyGrad`;
+    const glowId = `${idPrefix}GlowGrad`;
+    svg.append(
+      el('defs', {}, [
+        el('linearGradient', { id: gId, x1: '0', y1: '0', x2: '1', y2: '1' }, [
+          el('stop', { offset: '0%', 'stop-color': '#062927' }),
+          el('stop', { offset: '55%', 'stop-color': '#0f766e' }),
+          el('stop', { offset: '100%', 'stop-color': '#14b8a6' }),
+        ]),
+        el('linearGradient', { id: glowId, x1: '0', y1: '0', x2: '0', y2: '1' }, [
+          el('stop', { offset: '0%', 'stop-color': '#5eead4', 'stop-opacity': '0.32' }),
+          el('stop', { offset: '100%', 'stop-color': '#0f766e', 'stop-opacity': '0' }),
+        ]),
+      ]),
+      el('rect', { width: '1200', height: '320', fill: `url(#${gId})` }),
+      el('circle', { cx: '960', cy: '78', r: '92', fill: `url(#${glowId})` }),
+      el('path', { d: 'M0 240 Q260 190 540 232 T1200 218 L1200 320 L0 320 Z', fill: '#094440', opacity: '0.58' }),
+      el('g', { fill: '#073734', opacity: '0.88' }, [
+        el('rect', { x: '64', y: '152', width: '120', height: '168', rx: '4' }),
+        el('rect', { x: '198', y: '120', width: '160', height: '200', rx: '4' }),
+        el('rect', { x: '378', y: '164', width: '110', height: '156', rx: '4' }),
+        el('rect', { x: '520', y: '96', width: '210', height: '224', rx: '6' }),
+        el('path', { d: 'M565 96 Q625 50 685 96 Z' }),
+        el('rect', { x: '748', y: '142', width: '150', height: '178', rx: '4' }),
+        el('rect', { x: '916', y: '114', width: '176', height: '206', rx: '4' }),
+      ]),
+      el('g', { fill: '#5eead4', opacity: '0.28' }, [
+        el('rect', { x: '218', y: '142', width: '24', height: '14', rx: '2' }),
+        el('rect', { x: '256', y: '142', width: '24', height: '14', rx: '2' }),
+        el('rect', { x: '294', y: '142', width: '24', height: '14', rx: '2' }),
+        el('rect', { x: '560', y: '126', width: '32', height: '18', rx: '2' }),
+        el('rect', { x: '610', y: '126', width: '32', height: '18', rx: '2' }),
+        el('rect', { x: '660', y: '126', width: '32', height: '18', rx: '2' }),
+        el('rect', { x: '772', y: '168', width: '26', height: '14', rx: '2' }),
+        el('rect', { x: '940', y: '140', width: '30', height: '16', rx: '2' }),
+      ])
+    );
+    return svg;
+  }
+
+  /**
+   * Shared cover banner + "Choose your cover" picker modal helper (used by Faculty & Admin portals).
+   */
+  function mountCoverSystem({
+    skylineContainers = [],
+    coverImgEls = [],
+    skeletonEl = null,
+    openBtns = [],
+    modalBackdrop,
+    modalEl,
+    closeBtns = [],
+    applyBtn,
+    radioGrid,
+    emptyMsg,
+    previewImg,
+    previewSkylineWrap,
+    previewLabel,
+    apiRequest,
+    fetchCachedPhoto,
+    showToast,
+    setButtonLoading,
+    endpointPutCover = '/api/auth/profile/cover',
+    getCurrentCoverId,
+    onCoverUpdated,
+    prefix = 'cov',
+  }) {
+    skylineContainers.forEach((wrap, idx) => {
+      if (!wrap) return;
+      clearEl(wrap);
+      wrap.appendChild(createCampusSkylineSvg(`${prefix}_${idx}`));
+    });
+    if (previewSkylineWrap) {
+      clearEl(previewSkylineWrap);
+      previewSkylineWrap.appendChild(createCampusSkylineSvg(`${prefix}_prev`));
+    }
+
+    let loadSeq = 0;
+    let showcaseCache = [];
+    let selectedId = '';
+
+    async function applyCover(coverImageId) {
+      const seq = ++loadSeq;
+      const clearImgs = () => {
+        coverImgEls.forEach((img) => {
+          if (!img) return;
+          img.classList.add('hidden');
+          img.classList.remove('is-loaded');
+          img.removeAttribute('src');
+        });
+        if (skeletonEl) skeletonEl.classList.add('hidden');
+      };
+
+      if (!coverImageId) {
+        clearImgs();
+        return;
+      }
+
+      if (skeletonEl) skeletonEl.classList.remove('hidden');
+      try {
+        const blobUrl = await fetchCachedPhoto(`/api/showcase/${coverImageId}/image`);
+        if (seq !== loadSeq) return;
+        if (!blobUrl) {
+          clearImgs();
+          return;
+        }
+        coverImgEls.forEach((img) => {
+          if (!img) return;
+          img.classList.remove('is-loaded');
+          img.src = blobUrl;
+          img.classList.remove('hidden');
+          requestAnimationFrame(() => img.classList.add('is-loaded'));
+        });
+      } catch (_) {
+        if (seq === loadSeq) clearImgs();
+      } finally {
+        if (seq === loadSeq && skeletonEl) skeletonEl.classList.add('hidden');
+      }
+    }
+
+    if (!modalBackdrop || !modalEl || !radioGrid) {
+      return { applyCover };
+    }
+
+    const trap = createFocusTrap(modalEl, closeModal);
+    function closeModal() {
+      modalBackdrop.classList.add('hidden');
+      trap.deactivate();
+    }
+
+    function updatePreview(idStr) {
+      selectedId = idStr || '';
+      if (!previewImg || !previewLabel) return;
+      if (!selectedId) {
+        previewImg.classList.add('hidden');
+        previewImg.classList.remove('is-loaded');
+        previewImg.removeAttribute('src');
+        previewLabel.textContent = 'Default campus skyline';
+        return;
+      }
+      const found = showcaseCache.find((it) => String(it.id) === selectedId);
+      previewLabel.textContent = found ? found.title : 'Campus cover photo';
+      fetchCachedPhoto(`/api/showcase/${selectedId}/image`)
+        .then((url) => {
+          if (!url || selectedId !== (idStr || '')) return;
+          previewImg.src = url;
+          previewImg.classList.remove('hidden');
+          requestAnimationFrame(() => previewImg.classList.add('is-loaded'));
+        })
+        .catch(() => {});
+    }
+
+    function selectRadio(nextId, focusTarget = false) {
+      const val = nextId || '';
+      updatePreview(val);
+      const radios = Array.from(radioGrid.querySelectorAll('.cover-option-btn'));
+      radios.forEach((btn) => {
+        const selected = (btn.dataset.coverId || '') === val;
+        btn.setAttribute('aria-checked', String(selected));
+        btn.setAttribute('tabindex', selected ? '0' : '-1');
+        btn.classList.toggle('selected', selected);
+        if (selected && focusTarget) btn.focus();
+      });
+    }
+
+    function renderOptions(items) {
+      clearEl(radioGrid);
+      if (emptyMsg) emptyMsg.classList.toggle('hidden', items.length > 0);
+      const curId = getCurrentCoverId ? String(getCurrentCoverId() || '') : '';
+      const options = [{ id: '', title: 'Default', isDefault: true }].concat(items);
+
+      options.forEach((opt, idx) => {
+        const idStr = opt.id ? String(opt.id) : '';
+        const isSelected = curId === idStr;
+        const thumb = dom('div', { className: 'cover-option-thumb' });
+        if (opt.isDefault) {
+          thumb.appendChild(createCampusSkylineSvg(`${prefix}_opt_${idx}`));
+        } else {
+          const img = dom('img', { className: 'cs-thumb-img hidden', attrs: { alt: opt.title, decoding: 'async' } });
+          const ph = dom('span', { className: 'eyebrow', text: 'Loading...' });
+          thumb.append(ph, img);
+          fetchCachedPhoto(`/api/showcase/${idStr}/image`)
+            .then((url) => {
+              if (!url) { ph.textContent = 'Unavailable'; return; }
+              img.src = url;
+              img.classList.remove('hidden');
+              ph.classList.add('hidden');
+            })
+            .catch(() => { ph.textContent = 'Error'; });
+        }
+        thumb.appendChild(dom('span', { className: 'cover-option-check', aria: { hidden: 'true' } }, createIcon('check', 'icon-sm')));
+
+        const btn = dom('button', {
+          type: 'button',
+          className: `cover-option-btn${isSelected ? ' selected' : ''}`,
+          attrs: { role: 'radio', 'aria-checked': String(isSelected), tabindex: isSelected ? '0' : '-1', 'data-cover-id': idStr },
+          on: {
+            click: () => selectRadio(idStr, false),
+            keydown: (e) => {
+              const btns = Array.from(radioGrid.querySelectorAll('.cover-option-btn'));
+              let targetIdx = -1;
+              if (e.key === 'ArrowRight' || e.key === 'ArrowDown') targetIdx = (idx + 1) % btns.length;
+              else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') targetIdx = (idx - 1 + btns.length) % btns.length;
+              else if (e.key === 'Home') targetIdx = 0;
+              else if (e.key === 'End') targetIdx = btns.length - 1;
+              else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); selectRadio(idStr, false); return; }
+              if (targetIdx !== -1) {
+                e.preventDefault();
+                selectRadio(btns[targetIdx].dataset.coverId || '', true);
+              }
+            },
+          },
+        }, thumb, dom('span', { className: 'cover-option-title', text: opt.title }));
+        radioGrid.appendChild(btn);
+      });
+      selectRadio(curId, false);
+    }
+
+    async function openModal() {
+      modalBackdrop.classList.remove('hidden');
+      trap.activate();
+      clearEl(radioGrid);
+      if (emptyMsg) emptyMsg.classList.add('hidden');
+      radioGrid.appendChild(dom('span', { className: 'card-subtitle', text: 'Loading campus covers...' }));
+      try {
+        const res = await apiRequest('/api/showcase');
+        showcaseCache = res.data?.items || [];
+        renderOptions(showcaseCache);
+      } catch (err) {
+        clearEl(radioGrid);
+        radioGrid.appendChild(dom('span', { className: 'card-subtitle', text: err.message || 'Could not load covers.' }));
+      }
+    }
+
+    const resolveBtn = (b) => (typeof b === 'string' ? document.getElementById(b) : b);
+    openBtns.map(resolveBtn).forEach((b) => b && b.addEventListener('click', openModal));
+    closeBtns.map(resolveBtn).forEach((b) => b && b.addEventListener('click', closeModal));
+    modalBackdrop.addEventListener('click', (e) => { if (e.target === modalBackdrop) closeModal(); });
+
+    if (applyBtn) {
+      applyBtn.addEventListener('click', async () => {
+        const chosen = selectedId || null;
+        if (setButtonLoading) setButtonLoading(applyBtn, true, 'Applying...', 'Apply');
+        try {
+          await apiRequest(endpointPutCover, { method: 'PUT', body: { coverImageId: chosen } });
+          if (onCoverUpdated) onCoverUpdated(chosen);
+          await applyCover(chosen);
+          closeModal();
+          showToast(chosen ? 'Profile cover updated.' : 'Profile cover reset to default.', 'success');
+        } catch (err) {
+          showToast(err.message || 'Could not update cover.', 'error');
+        } finally {
+          if (setButtonLoading) setButtonLoading(applyBtn, false, 'Applying...', 'Apply');
+        }
+      });
+    }
+
+    return { applyCover, openModal };
+  }
+
+  /** Shared portrait photo uploader backed by MongoDB (/api/auth/profile/photo). */
+  function wireUserPhotoUpload({ inputEl, triggerBtns = [], apiRequest, clearPhotoCache, showToast, onUploaded }) {
+    if (!inputEl) return;
+    triggerBtns.forEach((btn) => btn && btn.addEventListener('click', () => inputEl.click()));
+    inputEl.addEventListener('change', async () => {
+      const file = inputEl.files && inputEl.files[0];
+      if (!file) return;
+      const allowed = new Set(['image/jpeg', 'image/png', 'image/webp']);
+      if (!allowed.has(file.type)) {
+        showToast('Unsupported image type. Use JPEG, PNG, or WebP.', 'error');
+        inputEl.value = '';
+        return;
+      }
+      if (file.size > 2 * 1024 * 1024) {
+        showToast('Photo must be 2 MB or smaller.', 'error');
+        inputEl.value = '';
+        return;
+      }
+      const fd = new FormData();
+      fd.append('photo', file);
+      triggerBtns.forEach((b) => { if (b) b.disabled = true; });
+      try {
+        const res = await apiRequest('/api/auth/profile/photo', { method: 'POST', body: fd });
+        if (clearPhotoCache) clearPhotoCache();
+        showToast('Profile photo updated in MongoDB.', 'success');
+        if (onUploaded) await onUploaded(res?.data || { hasPhoto: true });
+      } catch (err) {
+        showToast(err.message || 'Could not upload profile photo.', 'error');
+      } finally {
+        inputEl.value = '';
+        triggerBtns.forEach((b) => { if (b) b.disabled = false; });
+      }
+    });
+  }
+
   global.CampusUI = {
     applyTheme,
     toggleTheme,
@@ -1244,6 +1591,9 @@
     pickReloadIndex,
     shuffleTiles,
     renderShowcaseMarquee,
+    createCampusSkylineSvg,
+    mountCoverSystem,
+    wireUserPhotoUpload,
     RELOAD_ACCENT_INDEX,
     createIcon,
     clearEl,

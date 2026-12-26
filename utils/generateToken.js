@@ -1,8 +1,9 @@
+/**
+ * Signs short-lived HS256 JWT tokens containing only user id and role.
+ * Called by controllers/authController.js on login and verified in authMiddleware.
+ */
 const jwt = require('jsonwebtoken');
 
-/**
- * Sign a short-lived HS256 JWT carrying only { id, role }.
- */
 function generateToken(id, role) {
   const secret = process.env.JWT_SECRET;
   if (!secret || secret.trim().length < 32) {

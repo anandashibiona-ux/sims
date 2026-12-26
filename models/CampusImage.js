@@ -1,3 +1,7 @@
+/**
+ * Mongoose model for Admin-uploaded Campus Showcase background cover images.
+ * Used as selectable profile cover backdrops by Student, Faculty, and Admin users.
+ */
 const mongoose = require('mongoose');
 
 const campusImageSchema = new mongoose.Schema({

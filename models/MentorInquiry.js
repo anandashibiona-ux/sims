@@ -1,3 +1,7 @@
+/**
+ * Mongoose model storing student inquiries sent to mentors and faculty replies.
+ * Access is scoped by role in controllers/campusController.js.
+ */
 const mongoose = require('mongoose');
 
 const mentorInquirySchema = new mongoose.Schema({
@@ -52,6 +56,7 @@ const mentorInquirySchema = new mongoose.Schema({
 });
 
 mentorInquirySchema.index({ student: 1, createdAt: -1 });
+mentorInquirySchema.index({ mentor: 1, createdAt: -1 });
 mentorInquirySchema.index({ status: 1, createdAt: -1 });
 
 module.exports = mongoose.model('MentorInquiry', mentorInquirySchema);

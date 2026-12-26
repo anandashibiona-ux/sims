@@ -92,6 +92,16 @@
       "type": "string"
     },
     {
+      "key": "facultyUserId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "activeCoverId",
+      "value": "",
+      "type": "string"
+    },
+    {
       "key": "crudStudentId",
       "value": "",
       "type": "string"
@@ -527,7 +537,8 @@
                   "  pm.expect(body.data.user.role).to.eql('faculty');",
                   "  pm.expect(body.data.redirectTo).to.eql('/faculty.html');",
                   "});",
-                  "pm.collectionVariables.set('facultyToken', body.data.token);"
+                  "pm.collectionVariables.set('facultyToken', body.data.token);",
+                  "pm.collectionVariables.set('facultyUserId', body.data.user.id);"
                 ]
               }
             }
@@ -4720,6 +4731,579 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status code is 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "10. User Portrait Photos & Profile Covers",
+      "item": [
+        {
+          "name": "99a - Faculty Uploads Profile Photo (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{facultyToken}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "photo",
+                  "type": "file",
+                  "src": "",
+                  "description": "Attach a valid PNG/JPEG/WebP portrait <= 2 MB"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/profile/photo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "profile",
+                "photo"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Faculty photo stored in MongoDB', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.data.hasPhoto).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "99b - Auth Profile Photo Rejects Invalid File Type (415)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{facultyToken}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "photo",
+                  "type": "file",
+                  "src": "",
+                  "description": "Attach unsupported SVG file"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/profile/photo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "profile",
+                "photo"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 415', () => pm.response.to.have.status(415));",
+                  "pm.test('Invalid image rejected', () => pm.expect(pm.response.json().success).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "100 - Faculty Fetches Own Profile Photo (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{facultyToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/profile/photo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "profile",
+                "photo"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Serves binary image content-type', () => {",
+                  "  pm.expect(pm.response.headers.get('Content-Type')).to.include('image/');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "101 - Student Reads Faculty Portrait via Users Photo API (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/users/{{facultyUserId}}/photo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "users",
+                "{{facultyUserId}}",
+                "photo"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Faculty portrait readable by student', () => {",
+                  "  pm.expect(pm.response.headers.get('Content-Type')).to.include('image/');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "102 - Student Forbidden From Reading Other Student Photo via Users API (403)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/users/{{otherStudentUserId}}/photo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "users",
+                "{{otherStudentUserId}}",
+                "photo"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Other student photo blocked', () => pm.expect(pm.response.json().success).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "103a - Resolve Active Showcase Cover ID for User Cover Tests (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{facultyToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/showcase",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "showcase"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "const items = pm.response.json().data.items;",
+                  "pm.test('At least one active showcase photo exists', () => pm.expect(items.length).to.be.above(0));",
+                  "pm.collectionVariables.set('activeCoverId', items[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "103b - Faculty Sets Profile Cover via Auth Cover API (200)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{facultyToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"coverImageId\":\"{{activeCoverId}}\"}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/profile/cover",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "profile",
+                "cover"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Cover saved on user account', () => {",
+                  "  pm.expect(pm.response.json().data.coverImageId).to.eql(pm.collectionVariables.get('activeCoverId'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "104a - Auth Me Returns Cover Image & Photo Flags (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{facultyToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "const u = pm.response.json().data.user;",
+                  "pm.test('User exposes hasPhoto and coverImageId', () => {",
+                  "  pm.expect(u.hasPhoto).to.eql(true);",
+                  "  pm.expect(u.coverImageId).to.eql(pm.collectionVariables.get('activeCoverId'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "104b - Faculty Resets Profile Cover to Null (200)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{facultyToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"coverImageId\":null}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/profile/cover",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "profile",
+                "cover"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Cover cleared to null', () => pm.expect(pm.response.json().data.coverImageId).to.eql(null));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "11. Promoted Student Pipeline & Stats Cache Verification",
+      "item": [
+        {
+          "name": "105a - Record Baseline Admin Stats Before Promotion (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/stats"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.collectionVariables.set('prePromoteStatsStudents', d.totalStudents);",
+                  "pm.collectionVariables.set('prePromoteStatsFaculty', d.totalFaculty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "105b - Record Student List Total Before Promotion (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/students?limit=2"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test('At least 2 students exist before promotion test', () => pm.expect(d.total).to.be.at.least(2));",
+                  "pm.collectionVariables.set('prePromoteListTotal', d.total);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "105c - Promote Other Student to Faculty Role (200)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"role\":\"faculty\"}"
+            },
+            "url": "{{baseUrl}}/api/admin/users/{{otherStudentUserId}}/role"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Role promoted to faculty', () => pm.expect(pm.response.json().data.role).to.eql('faculty'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "105d - Student List Excludes Promoted Faculty Before Pagination (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/students?limit=2"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "const prevTotal = Number(pm.collectionVariables.get('prePromoteListTotal'));",
+                  "const promotedUid = pm.collectionVariables.get('otherStudentUserId');",
+                  "pm.test('Total excludes promoted student whose Student doc remains', () => {",
+                  "  pm.expect(d.total).to.eql(prevTotal - 1);",
+                  "});",
+                  "pm.test('Page size remains accurate without gaps', () => {",
+                  "  pm.expect(d.items.length).to.eql(Math.min(2, prevTotal - 1));",
+                  "  const leaked = d.items.some((s) => s.userId === promotedUid);",
+                  "  pm.expect(leaked).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "105e - Admin Stats Cache Invalidated Immediately on Role Change (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/stats"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "const prevStu = Number(pm.collectionVariables.get('prePromoteStatsStudents'));",
+                  "const prevFac = Number(pm.collectionVariables.get('prePromoteStatsFaculty'));",
+                  "pm.test('Stats reflect promoted user without stale 30s cache', () => {",
+                  "  pm.expect(d.totalStudents).to.eql(prevStu - 1);",
+                  "  pm.expect(d.totalFaculty).to.eql(prevFac + 1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "105f - Restore Other User Back to Student Role (200)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"role\":\"student\"}"
+            },
+            "url": "{{baseUrl}}/api/admin/users/{{otherStudentUserId}}/role"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Role restored to student', () => pm.expect(pm.response.json().data.role).to.eql('student'));"
                 ]
               }
             }

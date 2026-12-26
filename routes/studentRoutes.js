@@ -1,3 +1,7 @@
+/**
+ * Express routes for student self-service profile/cover/photo endpoints
+ * and Admin/Faculty student directory CRUD operations (/api/students/*).
+ */
 const express = require('express');
 const authMiddleware = require('../middleware/authMiddleware');
 const { allowRoles } = require('../middleware/roleMiddleware');
@@ -6,10 +10,10 @@ const {
   uploadProfilePhoto,
   getStudentPhoto,
 } = require('../controllers/fileController');
+const { updateCover } = require('../controllers/showcaseController');
 const {
   getOwnProfile,
   updateOwnProfile,
-  updateOwnCover,
   listStudents,
   getStudentById,
   updateStudentById,
@@ -24,7 +28,7 @@ router.use(authMiddleware);
 // Profile routes must be declared BEFORE /:id routes
 router.get('/profile', allowRoles('student'), getOwnProfile);
 router.put('/profile', allowRoles('student'), updateOwnProfile);
-router.put('/profile/cover', allowRoles('student'), updateOwnCover);
+router.put('/profile/cover', allowRoles('student'), updateCover);
 router.post(
   '/profile/photo',
   allowRoles('student'),

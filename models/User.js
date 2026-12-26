@@ -1,3 +1,7 @@
+/**
+ * Mongoose User model storing account credentials, role, portrait binary, and cover ref.
+ * Enforces bcrypt password hashing (>= 10 rounds) via pre-save hook; used across auth/RBAC.
+ */
 const mongoose = require('mongoose');
 const bcrypt = require('bcrypt');
 
@@ -41,6 +45,28 @@ const userSchema = new mongoose.Schema({
     type: Boolean,
     default: true,
   },
+  hasPhoto: {
+    type: Boolean,
+    default: false,
+  },
+  photoData: {
+    type: Buffer,
+    select: false,
+  },
+  photoContentType: {
+    type: String,
+    enum: ['image/jpeg', 'image/png', 'image/webp', null],
+    default: null,
+  },
+  photoUpdatedAt: {
+    type: Date,
+    default: null,
+  },
+  coverImage: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'CampusImage',
+    default: null,
+  },
   createdAt: {
     type: Date,
     default: Date.now,
@@ -60,7 +86,7 @@ userSchema.pre('save', async function hashPasswordOnSave() {
 
   const parsedRounds = Number.parseInt(process.env.BCRYPT_SALT_ROUNDS, 10);
   const saltRounds =
-    Number.isInteger(parsedRounds) && parsedRounds >= 4 && parsedRounds <= 14
+    Number.isInteger(parsedRounds) && parsedRounds >= 10 && parsedRounds <= 14
       ? parsedRounds
       : 10;
 
@@ -71,16 +97,16 @@ userSchema.pre('save', async function hashPasswordOnSave() {
 /**
  * Compare a candidate plaintext password with the stored bcrypt hash.
  */
-userSchema.methods.comparePassword = async function comparePassword(
+userSchema.methods.comparePassword = function comparePassword(
   candidatePassword
 ) {
   if (typeof candidatePassword !== 'string' || !this.password) {
-    return false;
+    return Promise.resolve(false);
   }
   return bcrypt.compare(candidatePassword, this.password);
 };
 
-userSchema.index({ role: 1, createdAt: -1 });
-userSchema.index({ isActive: 1 });
+userSchema.index({ role: 1, isActive: 1, createdAt: -1 });
+userSchema.index({ isActive: 1, createdAt: -1 });
 
 module.exports = mongoose.model('User', userSchema);

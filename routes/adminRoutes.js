@@ -1,3 +1,7 @@
+/**
+ * Express routes restricted strictly to authenticated Admin accounts (/api/admin/*).
+ * Covers telemetry stats, audit logs, user/student/faculty lifecycle, and CSV export.
+ */
 const express = require('express');
 const authMiddleware = require('../middleware/authMiddleware');
 const { allowRoles } = require('../middleware/roleMiddleware');

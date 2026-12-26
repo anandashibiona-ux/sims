@@ -1,3 +1,7 @@
+/**
+ * Verifies Bearer HS256 JWT tokens and loads the live user record from MongoDB.
+ * Attaches req.user and blocks inactive or missing accounts before route handlers run.
+ */
 const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
 const User = require('../models/User');
@@ -39,7 +43,9 @@ const authMiddleware = asyncHandler(async (req, res, next) => {
     throw createAuthError(401, 'Invalid authentication token.');
   }
 
-  const user = await User.findById(decoded.id).select('-password').lean();
+  const user = await User.findById(decoded.id)
+    .select('_id name email role isActive hasPhoto coverImage createdAt')
+    .lean();
   if (!user) {
     throw createAuthError(401, 'User account not found.');
   }

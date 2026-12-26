@@ -1,3 +1,7 @@
+/**
+ * Mongoose model for campus events and embedded student registration rosters.
+ * Managed by Admin; students register/cancel atomically via campusController.js.
+ */
 const mongoose = require('mongoose');
 
 const registrationSubSchema = new mongoose.Schema(

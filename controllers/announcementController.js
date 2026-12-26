@@ -1,7 +1,11 @@
+/**
+ * Handles role-scoped campus announcements CRUD (models/Announcement.js).
+ * Filters visible notices by role and restricts Faculty edits to own posts.
+ */
 const mongoose = require('mongoose');
 const Announcement = require('../models/Announcement');
 const asyncHandler = require('../utils/asyncHandler');
-const { isPlainObject, escapeRegex, parsePagination } = require('../utils/helpers');
+const { isPlainObject, escapeRegex, parsePagination, invalidateAdminStatsCache } = require('../utils/helpers');
 
 const ALLOWED_FIELDS = new Set(['title', 'body', 'audience', 'pinned']);
 const ALL_AUDIENCES = new Set(['all', 'students', 'faculty']);
@@ -160,6 +164,7 @@ const createAnnouncement = asyncHandler(async (req, res) => {
   }
 
   const created = await Announcement.create({ ...clean, author: req.user._id });
+  invalidateAdminStatsCache();
   const doc = created.toObject();
   doc.author = { _id: req.user._id, name: req.user.name, role: req.user.role };
 
@@ -239,6 +244,7 @@ const deleteAnnouncement = asyncHandler(async (req, res) => {
   }
 
   await Announcement.deleteOne({ _id: existing._id });
+  invalidateAdminStatsCache();
 
   return res.status(200).json({
     success: true,
