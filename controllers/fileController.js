@@ -54,6 +54,7 @@ const uploadProfilePhoto = asyncHandler(async (req, res) => {
     });
   }
 
+  const now = new Date();
   await StudentPhoto.findOneAndUpdate(
     { student: student._id },
     {
@@ -61,18 +62,24 @@ const uploadProfilePhoto = asyncHandler(async (req, res) => {
         data: req.file.buffer,
         contentType: req.file.mimetype,
         size: req.file.size,
-        updatedAt: new Date(),
+        updatedAt: now,
       },
     },
     { upsert: true, new: true, setDefaultsOnInsert: true, runValidators: true }
   );
 
-  if (!student.hasPhoto) {
-    await Student.updateOne(
-      { _id: student._id },
-      { $set: { hasPhoto: true }, $unset: { photoPath: 1 } }
-    );
-  }
+  await Promise.all([
+    !student.hasPhoto
+      ? Student.updateOne(
+        { _id: student._id },
+        { $set: { hasPhoto: true }, $unset: { photoPath: 1 } }
+      )
+      : Promise.resolve(),
+    User.updateOne(
+      { _id: req.user._id },
+      { $set: { hasPhoto: true, photoUpdatedAt: now } }
+    ),
+  ]);
 
   return res.status(200).json({
     success: true,

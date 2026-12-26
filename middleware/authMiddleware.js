@@ -44,7 +44,7 @@ const authMiddleware = asyncHandler(async (req, res, next) => {
   }
 
   const user = await User.findById(decoded.id)
-    .select('_id name email role isActive hasPhoto coverImage createdAt')
+    .select('_id name email role isActive hasPhoto photoUpdatedAt coverImage createdAt')
     .lean();
   if (!user) {
     throw createAuthError(401, 'User account not found.');

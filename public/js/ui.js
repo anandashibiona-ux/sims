@@ -53,6 +53,8 @@
     document.documentElement.classList.toggle('tab-hidden', document.hidden);
   });
 
+  let activeThemeVt = null;
+
   function toggleTheme() {
     const current = document.documentElement.getAttribute('data-theme');
     const nextTarget = current === 'dark' ? 'light' : 'dark';
@@ -73,6 +75,10 @@
 
     if (typeof document.startViewTransition === 'function') {
       const root = document.documentElement;
+      if (activeThemeVt && typeof activeThemeVt.skipTransition === 'function') {
+        activeThemeVt.skipTransition();
+        activeThemeVt = null;
+      }
       root.classList.add('theme-bubble-vt');
       let applied = nextTarget;
       try {
@@ -81,11 +87,19 @@
           applied = applyTheme(nextTarget);
           spinIcons();
         });
-        Promise.resolve(vt.finished).finally(() => {
-          root.classList.remove('theme-bubble-vt', 'theme-switching');
-        });
+        activeThemeVt = vt;
+        if (vt.ready && typeof vt.ready.catch === 'function') {
+          vt.ready.catch(() => {});
+        }
+        Promise.resolve(vt.finished)
+          .catch(() => {})
+          .finally(() => {
+            if (activeThemeVt === vt) activeThemeVt = null;
+            root.classList.remove('theme-bubble-vt', 'theme-switching');
+          });
         return applied;
-      } catch (_) {
+      } catch (err) {
+        console.warn('Theme transition fallback:', err);
         root.classList.remove('theme-bubble-vt', 'theme-switching');
       }
     }
@@ -690,24 +704,43 @@
     );
   }
 
-  function renderActivityRows(container, logs, { ipPrefix = 'IP: ', emptyTitle = 'No login events', emptyMsg = 'No sign-in records yet.' } = {}) {
+  function renderActivityRows(container, logs, { ipPrefix = 'IP: ', emptyTitle = 'No login events', emptyMsg = 'No sign-in records yet.', emptyColspan = 3 } = {}) {
     if (!container) return;
     clearEl(container);
+    const isTableBody = container.tagName === 'TBODY';
     if (!logs || logs.length === 0) {
-      container.appendChild(buildEmptyState({ icon: 'activity', title: emptyTitle, message: emptyMsg }));
+      const emptyEl = buildEmptyState({ icon: 'activity', title: emptyTitle, message: emptyMsg });
+      if (isTableBody) {
+        container.appendChild(dom('tr', {}, dom('td', { colSpan: emptyColspan, className: 'empty-cell' }, emptyEl)));
+      } else {
+        container.appendChild(emptyEl);
+      }
       return;
     }
+    const frag = document.createDocumentFragment();
     logs.forEach((l) => {
-      container.appendChild(
-        dom('div', { className: 'timeline-item' },
-          dom('div', {},
-            dom('strong', { text: new Date(l.loginTime).toLocaleString() }),
-            dom('div', { className: 'card-subtitle mono', text: `${ipPrefix}${l.ipAddress || 'unknown'}` })
-          ),
-          dom('span', { className: `badge ${l.status === 'success' ? 'badge-active' : 'badge-inactive'}`, text: l.status })
-        )
-      );
+      const statusBadge = dom('span', { className: `badge ${l.status === 'success' ? 'badge-active' : 'badge-inactive'}`, text: l.status });
+      if (isTableBody) {
+        frag.appendChild(
+          dom('tr', {},
+            dom('td', { text: new Date(l.loginTime).toLocaleString(), attrs: { 'data-label': 'Time' } }),
+            dom('td', { attrs: { 'data-label': 'Status' } }, statusBadge),
+            dom('td', { className: 'mono', text: l.ipAddress || 'unknown', attrs: { 'data-label': 'IP Address' } })
+          )
+        );
+      } else {
+        frag.appendChild(
+          dom('div', { className: 'timeline-item' },
+            dom('div', {},
+              dom('strong', { text: new Date(l.loginTime).toLocaleString() }),
+              dom('div', { className: 'card-subtitle mono', text: `${ipPrefix}${l.ipAddress || 'unknown'}` })
+            ),
+            statusBadge
+          )
+        );
+      }
     });
+    container.appendChild(frag);
   }
 
   function initHeaderMenus({
@@ -1088,10 +1121,12 @@
       else container.classList.remove('glide-visible');
     };
 
-    container.addEventListener('pointerover', (e) => {
+    const handleHoverItem = (e) => {
       const item = e.target.closest(itemSelector);
       if (item && container.contains(item)) moveTo(item);
-    });
+    };
+    container.addEventListener('pointerover', handleHoverItem);
+    container.addEventListener('mouseover', handleHoverItem);
     container.addEventListener('focusin', (e) => {
       const item = e.target.closest(itemSelector);
       if (item && container.contains(item)) moveTo(item);

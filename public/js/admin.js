@@ -534,8 +534,13 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
     const ver = user.photoUpdatedAt ? encodeURIComponent(user.photoUpdatedAt) : Date.now();
-    const url = await fetchCachedPhoto(`/api/auth/profile/photo?v=${ver}`);
-    currentAdminPhotoUrl = url || null;
+    try {
+      const url = await fetchCachedPhoto(`/api/auth/profile/photo?v=${ver}`);
+      currentAdminPhotoUrl = url || null;
+    } catch (photoErr) {
+      console.warn('Admin portrait unavailable:', photoErr);
+      currentAdminPhotoUrl = null;
+    }
     renderAllAdminAvatars(user);
   }
 
@@ -1416,7 +1421,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (drawerAvatarBtn) drawerAvatarBtn.disabled = false;
             renderAvatar(avWrap, { name: s.name, photoUrl: url, sizeClass: 'avatar-lg', ring: true });
           }
-        }).catch(() => {});
+        }).catch((photoErr) => console.warn('Student drawer photo unavailable:', s.id, photoErr));
       }
 
       const actEl = document.getElementById('drawerTabActivity');
@@ -1563,7 +1568,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (student.hasPhoto) {
         fetchCachedPhoto(`/api/students/${sid}/photo`)
           .then((url) => { if (url) renderAvatar(avWrap, { name: student.name, photoUrl: url, sizeClass: 'avatar-sm' }); })
-          .catch(() => {});
+          .catch((photoErr) => console.warn('Student avatar unavailable:', sid, photoErr));
       }
 
       const tr = dom('tr', {
@@ -1904,9 +1909,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       const cardShift = (idx + RELOAD_ACCENT_INDEX) % 6;
       renderAvatar(av, { name: f.name, sizeClass: 'avatar-md', colorShift: idx });
       if (f.hasPhoto) {
-        fetchCachedPhoto(`/api/auth/users/${f.id}/photo`).then((url) => {
-          if (url) renderAvatar(av, { name: f.name, photoUrl: url, sizeClass: 'avatar-md', colorShift: idx });
-        });
+        fetchCachedPhoto(`/api/auth/users/${f.id}/photo`)
+          .then((url) => {
+            if (url) renderAvatar(av, { name: f.name, photoUrl: url, sizeClass: 'avatar-md', colorShift: idx });
+          })
+          .catch((photoErr) => console.warn('Faculty avatar unavailable:', f.id, photoErr));
       }
       facultyCardGrid.appendChild(
         dom('article', { className: 'card fac-admin-card', dataset: { accentidx: String(cardShift) } },
@@ -2488,30 +2495,59 @@ document.addEventListener('DOMContentLoaded', async () => {
         return;
       }
 
-      const formData = new FormData();
-      const titles = [];
+      const MAX_BATCH_BYTES = 3.5 * 1024 * 1024;
+      const batches = [];
+      let currentBatch = [];
+      let currentBytes = 0;
       csPendingFiles.forEach((entry) => {
-        formData.append('images', entry.file);
-        titles.push(entry.title.trim());
+        const fileBytes = entry.file.size || 0;
+        if (currentBatch.length > 0 && currentBytes + fileBytes > MAX_BATCH_BYTES) {
+          batches.push(currentBatch);
+          currentBatch = [];
+          currentBytes = 0;
+        }
+        currentBatch.push(entry);
+        currentBytes += fileBytes;
       });
-      formData.append('titles', JSON.stringify(titles));
+      if (currentBatch.length > 0) batches.push(currentBatch);
 
       if (csUploadProgressWrap) csUploadProgressWrap.classList.remove('hidden');
-      if (csUploadBarFill) csUploadBarFill.style.transform = 'scaleX(0.35)';
+      if (csUploadBarFill) csUploadBarFill.style.transform = 'scaleX(0.15)';
       if (csUploadStatusText) csUploadStatusText.textContent = `Uploading ${csPendingFiles.length} image(s)...`;
       setButtonLoading(csUploadBtn, true, 'Uploading...', 'Upload Photos');
 
+      let uploadedCount = 0;
       try {
-        const res = await apiRequest('/api/showcase', { method: 'POST', body: formData });
-        if (csUploadBarFill) csUploadBarFill.style.transform = 'scaleX(1)';
+        for (let i = 0; i < batches.length; i += 1) {
+          const batch = batches[i];
+          const formData = new FormData();
+          const titles = [];
+          batch.forEach((entry) => {
+            formData.append('images', entry.file);
+            titles.push(entry.title.trim());
+          });
+          formData.append('titles', JSON.stringify(titles));
+          if (csUploadStatusText) {
+            csUploadStatusText.textContent = batches.length > 1
+              ? `Uploading batch ${i + 1} of ${batches.length}...`
+              : `Uploading ${csPendingFiles.length} image(s)...`;
+          }
+          const res = await apiRequest('/api/showcase', { method: 'POST', body: formData });
+          uploadedCount += Array.isArray(res.data?.items) ? res.data.items.length : batch.length;
+          if (csUploadBarFill) {
+            const pct = Math.min(1, (i + 1) / batches.length);
+            csUploadBarFill.style.transform = `scaleX(${pct})`;
+          }
+        }
         if (csUploadStatusText) csUploadStatusText.textContent = 'Upload complete';
         clearCampusQueue();
         clearPhotoCache();
-        showToast(res.message || 'Campus photos uploaded.', 'success');
+        showToast(`${uploadedCount} campus photo(s) uploaded.`, 'success');
         await loadCampusShowcase();
       } catch (err) {
         if (csUploadError) csUploadError.textContent = err.message || 'Upload failed.';
         showToast(err.message || 'Campus photo upload failed.', 'error');
+        if (uploadedCount > 0) await loadCampusShowcase();
       } finally {
         setButtonLoading(csUploadBtn, false, 'Uploading...', 'Upload Photos');
         setTimeout(() => {
@@ -2551,7 +2587,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         sel.appendChild(optionFrag.cloneNode(true));
         if (prev && studentIdSet.has(prev)) sel.value = prev;
       });
-    } catch (_) { /* student dropdown optional before first load */ }
+    } catch (err) {
+      console.warn('Student dropdown prefill unavailable:', err);
+    }
   }
 
   // --- 1. Results ---
@@ -3486,9 +3524,11 @@ document.addEventListener('DOMContentLoaded', async () => {
           const av = dom('span');
           renderAvatar(av, { name: m.name, sizeClass: 'avatar-md', colorShift: idx });
           if (m.hasPhoto && m.userId) {
-            fetchCachedPhoto(`/api/auth/users/${m.userId}/photo`).then((url) => {
-              if (url) renderAvatar(av, { name: m.name, photoUrl: url, sizeClass: 'avatar-md', colorShift: idx });
-            });
+            fetchCachedPhoto(`/api/auth/users/${m.userId}/photo`)
+              .then((url) => {
+                if (url) renderAvatar(av, { name: m.name, photoUrl: url, sizeClass: 'avatar-md', colorShift: idx });
+              })
+              .catch((photoErr) => console.warn('Mentor avatar unavailable:', m.userId, photoErr));
           }
           admMntList.appendChild(
             dom('article', { className: 'campus-item-card' },

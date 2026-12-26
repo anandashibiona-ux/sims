@@ -92,19 +92,20 @@ function validateAnnouncementPayload(body, { partial = false } = {}) {
  */
 const listAnnouncements = asyncHandler(async (req, res) => {
   const errors = {};
-  const filter = {};
+  const conditions = [];
 
   if (req.user.role === 'student') {
-    filter.audience = { $in: ['all', 'students'] };
+    conditions.push({ audience: { $in: ['all', 'students'] } });
   } else if (req.user.role === 'faculty') {
-    filter.audience = { $in: ['all', 'faculty'] };
+    // Faculty can view all/faculty notices plus any students-only notice they authored
+    conditions.push({ $or: [{ audience: { $in: ['all', 'faculty'] } }, { author: req.user._id }] });
   } else if (req.query.audience !== undefined && req.query.audience !== '') {
     if (typeof req.query.audience !== 'string') {
       errors.audience = 'Audience filter must be a string';
     } else {
       const aud = req.query.audience.trim().toLowerCase();
       if (!ALL_AUDIENCES.has(aud)) errors.audience = 'Audience must be all, students, or faculty';
-      else filter.audience = aud;
+      else conditions.push({ audience: aud });
     }
   }
 
@@ -117,10 +118,12 @@ const listAnnouncements = asyncHandler(async (req, res) => {
         errors.search = 'Search cannot exceed 100 characters';
       } else if (trimmed.length > 0) {
         const pattern = new RegExp(escapeRegex(trimmed), 'i');
-        filter.$or = [{ title: pattern }, { body: pattern }];
+        conditions.push({ $or: [{ title: pattern }, { body: pattern }] });
       }
     }
   }
+
+  const filter = conditions.length === 1 ? conditions[0] : (conditions.length > 1 ? { $and: conditions } : {});
 
   const { page, limit } = parsePagination(req.query, 10, 100, errors);
 

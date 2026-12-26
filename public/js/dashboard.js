@@ -1245,7 +1245,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           if (m.hasPhoto && m.userId) {
             fetchCachedPhoto(`/api/auth/users/${m.userId}/photo`)
               .then((url) => { if (url) renderAvatar(av, { name: m.name, photoUrl: url, sizeClass: 'avatar-md', colorShift: idx }); })
-              .catch(() => {});
+              .catch((photoErr) => console.warn('Mentor avatar unavailable:', m.userId, photoErr));
           }
           stuMentorDirectory.appendChild(
             dom('article', { className: 'campus-item-card' },

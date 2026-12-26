@@ -28,9 +28,11 @@ function resolveCampusQueryPaging(query) {
   const hasPaging =
     (query.page !== undefined && query.page !== '') ||
     (query.limit !== undefined && query.limit !== '');
-  if (!hasPaging) return { skip: 0, limit: 100 };
-  const { page, limit } = parsePagination(query, 10, 100, {});
-  return { skip: (page - 1) * limit, limit };
+  if (!hasPaging) return { skip: 0, limit: 100, errors: null };
+  const errors = {};
+  const { page, limit } = parsePagination(query, 10, 100, errors);
+  if (Object.keys(errors).length > 0) return { errors, skip: 0, limit: 100 };
+  return { skip: (page - 1) * limit, limit, errors: null };
 }
 
 const GRADE_POINTS = { O: 10, 'A+': 9, A: 8, 'B+': 7, B: 6, C: 5, P: 4, F: 0 };
@@ -204,7 +206,8 @@ const getResults = asyncHandler(async (req, res) => {
     filter.semester = semCheck.value;
   }
 
-  const { skip, limit } = resolveCampusQueryPaging(req.query);
+  const { errors: pagingErrors, skip, limit } = resolveCampusQueryPaging(req.query);
+  if (pagingErrors) return res.status(400).json({ success: false, message: 'Validation failed', errors: pagingErrors });
   const docs = await Result.find(filter)
     .populate({ path: 'student', select: 'registrationNo department year user', populate: { path: 'user', select: 'name email' } })
     .sort({ semester: -1, createdAt: -1 })
@@ -658,7 +661,8 @@ const getServices = asyncHandler(async (req, res) => {
     filter.status = req.query.status;
   }
 
-  const { skip, limit } = resolveCampusQueryPaging(req.query);
+  const { errors: pagingErrors, skip, limit } = resolveCampusQueryPaging(req.query);
+  if (pagingErrors) return res.status(400).json({ success: false, message: 'Validation failed', errors: pagingErrors });
   const docs = await ServiceRequest.find(filter)
     .populate({ path: 'student', select: 'registrationNo department year user', populate: { path: 'user', select: 'name email' } })
     .sort({ createdAt: -1 })
@@ -739,7 +743,7 @@ const updateServiceRequest = asyncHandler(async (req, res) => {
   updates.reviewedBy = req.user._id;
   updates.updatedAt = new Date();
 
-  const updated = await ServiceRequest.findByIdAndUpdate(id, { $set: updates }, { new: true })
+  const updated = await ServiceRequest.findByIdAndUpdate(id, { $set: updates }, { new: true, runValidators: true })
     .populate({ path: 'student', select: 'registrationNo department year user', populate: { path: 'user', select: 'name email' } })
     .lean();
 
@@ -811,7 +815,8 @@ const getCalendarItems = asyncHandler(async (req, res) => {
     filter.date = { $gte: start, $lt: end };
   }
 
-  const { skip, limit } = resolveCampusQueryPaging(req.query);
+  const { errors: pagingErrors, skip, limit } = resolveCampusQueryPaging(req.query);
+  if (pagingErrors) return res.status(400).json({ success: false, message: 'Validation failed', errors: pagingErrors });
   const docs = await CalendarItem.find(filter).sort({ date: 1, createdAt: 1 }).skip(skip).limit(limit).lean();
   return res.status(200).json({
     success: true,
@@ -883,7 +888,7 @@ const updateCalendarItem = asyncHandler(async (req, res) => {
   const { errors, clean } = validateCalendarPayload(req.body, true);
   if (errors) return res.status(400).json({ success: false, message: 'Validation failed', errors });
 
-  const doc = await CalendarItem.findByIdAndUpdate(id, { $set: clean }, { new: true }).lean();
+  const doc = await CalendarItem.findByIdAndUpdate(id, { $set: clean }, { new: true, runValidators: true }).lean();
   if (!doc) return res.status(404).json({ success: false, message: 'Calendar item not found.' });
 
   return res.status(200).json({
@@ -948,7 +953,8 @@ const getEvents = asyncHandler(async (req, res) => {
   }
   const includeRegs = req.user.role === 'admin' && req.query.includeRegistrations === 'true';
 
-  const { skip, limit } = resolveCampusQueryPaging(req.query);
+  const { errors: pagingErrors, skip, limit } = resolveCampusQueryPaging(req.query);
+  if (pagingErrors) return res.status(400).json({ success: false, message: 'Validation failed', errors: pagingErrors });
   let q = CampusEvent.find({}).sort({ eventDate: 1, createdAt: -1 }).skip(skip).limit(limit);
   if (includeRegs) {
     q = q.populate({
@@ -1039,14 +1045,27 @@ const updateEvent = asyncHandler(async (req, res) => {
   const { errors, clean } = validateEventPayload(req.body, true);
   if (errors) return res.status(400).json({ success: false, message: 'Validation failed', errors });
 
-  const doc = await CampusEvent.findByIdAndUpdate(id, { $set: clean }, { new: true })
+  const existing = await CampusEvent.findById(id);
+  if (!existing) return res.status(404).json({ success: false, message: 'Event not found.' });
+
+  if (clean.maxSeats !== undefined && clean.maxSeats < (existing.registrations ? existing.registrations.length : 0)) {
+    return res.status(400).json({
+      success: false,
+      message: 'Validation failed',
+      errors: { maxSeats: `Maximum seats cannot be less than registered attendees (${existing.registrations.length})` },
+    });
+  }
+
+  Object.assign(existing, clean);
+  await existing.save();
+
+  const doc = await CampusEvent.findById(existing._id)
     .populate({
       path: 'registrations.student',
       select: 'registrationNo department year user',
       populate: { path: 'user', select: 'name email' },
     })
     .lean();
-  if (!doc) return res.status(404).json({ success: false, message: 'Event not found.' });
   invalidateAdminStatsCache();
 
   return res.status(200).json({
@@ -1227,7 +1246,8 @@ function formatInquiry(doc) {
 const getMentors = asyncHandler(async (req, res) => {
   const showAll = req.user.role === 'admin' && req.query.all === 'true';
   const filter = showAll ? {} : { isActive: true };
-  const { skip, limit } = resolveCampusQueryPaging(req.query);
+  const { errors: pagingErrors, skip, limit } = resolveCampusQueryPaging(req.query);
+  if (pagingErrors) return res.status(400).json({ success: false, message: 'Validation failed', errors: pagingErrors });
   const docs = await Mentor.find(filter)
     .populate({ path: 'user', select: 'hasPhoto' })
     .sort({ isActive: -1, name: 1 })
@@ -1392,7 +1412,7 @@ const updateMentor = asyncHandler(async (req, res) => {
   const { errors, clean } = validateMentorPayload(req.body, true);
   if (errors) return res.status(400).json({ success: false, message: 'Validation failed', errors });
 
-  const doc = await Mentor.findByIdAndUpdate(id, { $set: clean }, { new: true }).lean();
+  const doc = await Mentor.findByIdAndUpdate(id, { $set: clean }, { new: true, runValidators: true }).lean();
   if (!doc) return res.status(404).json({ success: false, message: 'Mentor not found.' });
   invalidateAdminStatsCache();
 
@@ -1431,11 +1451,15 @@ const getMentorInquiries = asyncHandler(async (req, res) => {
     }
     filter.mentor = myMentor._id;
   }
-  if (req.query.status && ['open', 'replied', 'resolved'].includes(req.query.status)) {
+  if (req.query.status !== undefined && req.query.status !== '') {
+    if (!['open', 'replied', 'resolved'].includes(req.query.status)) {
+      return res.status(400).json({ success: false, message: 'Invalid inquiry status filter.' });
+    }
     filter.status = req.query.status;
   }
 
-  const { skip, limit } = resolveCampusQueryPaging(req.query);
+  const { errors: pagingErrors, skip, limit } = resolveCampusQueryPaging(req.query);
+  if (pagingErrors) return res.status(400).json({ success: false, message: 'Validation failed', errors: pagingErrors });
   const docs = await MentorInquiry.find(filter)
     .populate('mentor', 'name email department designation')
     .populate({ path: 'student', select: 'registrationNo department year user', populate: { path: 'user', select: 'name email' } })
@@ -1526,7 +1550,7 @@ const updateMentorInquiry = asyncHandler(async (req, res) => {
     }
   }
 
-  const updated = await MentorInquiry.findByIdAndUpdate(id, { $set: updates }, { new: true })
+  const updated = await MentorInquiry.findByIdAndUpdate(id, { $set: updates }, { new: true, runValidators: true })
     .populate('mentor', 'name email department designation')
     .populate({ path: 'student', select: 'registrationNo department year user', populate: { path: 'user', select: 'name email' } })
     .lean();
@@ -1604,7 +1628,8 @@ const getFees = asyncHandler(async (req, res) => {
     filter.status = req.query.status;
   }
 
-  const { skip, limit } = resolveCampusQueryPaging(req.query);
+  const { errors: pagingErrors, skip, limit } = resolveCampusQueryPaging(req.query);
+  if (pagingErrors) return res.status(400).json({ success: false, message: 'Validation failed', errors: pagingErrors });
   const docs = await FeeRecord.find(filter)
     .populate({ path: 'student', select: 'registrationNo department year user', populate: { path: 'user', select: 'name email' } })
     .sort({ dueDate: -1, createdAt: -1 })

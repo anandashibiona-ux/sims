@@ -112,12 +112,15 @@
 
   const photoCache = new Map();
   const photoInFlight = new Map();
+  let photoCacheEpoch = 0;
   const MAX_PHOTO_CACHE = 80;
 
   /**
    * Fetch and cache a protected image Blob URL with request deduplication and bounded cache size.
+   * Always returns a Promise resolving to a Blob URL string or null.
    */
-  function fetchCachedPhoto(endpoint) {
+  async function fetchCachedPhoto(endpoint) {
+    if (!endpoint) return null;
     if (photoCache.has(endpoint)) {
       const url = photoCache.get(endpoint);
       photoCache.delete(endpoint);
@@ -127,9 +130,14 @@
     if (photoInFlight.has(endpoint)) {
       return photoInFlight.get(endpoint);
     }
+    const reqEpoch = photoCacheEpoch;
     const req = fetchProtectedBlob(endpoint)
       .then((url) => {
         if (url) {
+          if (reqEpoch !== photoCacheEpoch) {
+            if (url.startsWith('blob:')) URL.revokeObjectURL(url);
+            return null;
+          }
           if (photoCache.size >= MAX_PHOTO_CACHE) {
             const oldestKey = photoCache.keys().next().value;
             const oldestUrl = photoCache.get(oldestKey);
@@ -140,12 +148,18 @@
         }
         return url;
       })
-      .finally(() => photoInFlight.delete(endpoint));
+      .finally(() => {
+        if (photoInFlight.get(endpoint) === req) {
+          photoInFlight.delete(endpoint);
+        }
+      });
     photoInFlight.set(endpoint, req);
     return req;
   }
 
   function clearPhotoCache() {
+    photoCacheEpoch += 1;
+    photoInFlight.clear();
     photoCache.forEach((url) => {
       if (url && url.startsWith('blob:')) URL.revokeObjectURL(url);
     });

@@ -290,6 +290,7 @@ const updateOwnProfile = asyncHandler(async (req, res) => {
     (session) => applyChanges(session),
     () => applyChanges(null)
   );
+  invalidateAdminStatsCache();
 
   return res.status(200).json({
     success: true,

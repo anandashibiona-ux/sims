@@ -41,6 +41,7 @@ function formatAuthUser(userDoc, activeCoverId = undefined) {
     role: userDoc.role,
     isActive: userDoc.isActive,
     hasPhoto: Boolean(userDoc.hasPhoto),
+    photoUpdatedAt: userDoc.photoUpdatedAt || null,
     coverImageId: activeCoverId !== undefined ? activeCoverId : (userDoc.coverImage || null),
     createdAt: userDoc.createdAt,
   };

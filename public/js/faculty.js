@@ -261,7 +261,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     try {
       currentUserPhotoUrl = await fetchCachedPhoto('/api/auth/profile/photo');
-    } catch (_) {
+    } catch (photoErr) {
+      console.warn('Faculty portrait unavailable:', photoErr);
       currentUserPhotoUrl = null;
     }
     renderAllFacultyAvatars(currentUser);
@@ -753,11 +754,15 @@ document.addEventListener('DOMContentLoaded', async () => {
       drawerTrap.activate();
 
       if (s.hasPhoto) {
-        const url = await fetchCachedPhoto(`/api/students/${s.id}/photo`);
-        if (url && activeDrawerStudent && activeDrawerStudent.id === s.id) {
-          drawerBlobUrl = url;
-          if (facDrawerAvatarBtn) facDrawerAvatarBtn.disabled = false;
-          renderAvatar(avWrap, { name: s.name, photoUrl: url, sizeClass: 'avatar-lg', ring: true });
+        try {
+          const url = await fetchCachedPhoto(`/api/students/${s.id}/photo`);
+          if (url && activeDrawerStudent && activeDrawerStudent.id === s.id) {
+            drawerBlobUrl = url;
+            if (facDrawerAvatarBtn) facDrawerAvatarBtn.disabled = false;
+            renderAvatar(avWrap, { name: s.name, photoUrl: url, sizeClass: 'avatar-lg', ring: true });
+          }
+        } catch (photoErr) {
+          console.warn('Student drawer photo unavailable:', s.id, photoErr);
         }
       }
     } catch (err) {
@@ -808,7 +813,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const sid = student.id || student._id;
       fetchCachedPhoto(`/api/students/${sid}/photo`)
         .then((url) => { if (url) renderAvatar(avWrap, { name: student.name, photoUrl: url, sizeClass }); })
-        .catch(() => {});
+        .catch((photoErr) => console.warn('Student avatar unavailable:', sid, photoErr));
     }
   }
 

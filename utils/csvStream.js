@@ -15,7 +15,7 @@ const CSV_COLUMNS = [
   'createdAt',
 ];
 
-const FORMULA_PREFIX_REGEX = /^[=+\-@]/;
+const FORMULA_PREFIX_REGEX = /^\s*[=+\-@\t\r]/;
 
 /**
  * Neutralize CSV formula injection (=, +, -, @) and escape commas, quotes, and line breaks.
