@@ -4377,6 +4377,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     secLogSkeleton.classList.remove('hidden');
     const secTableWrap = secLogTableBody.closest('.table-wrap');
     secTableWrap?.classList.add('is-loading');
+    const totalSubEl = document.getElementById('statLogTotalSub');
+    if (totalSubEl && secLogState.total === 0) totalSubEl.textContent = 'Loading events...';
     renderSecurityFilterChips();
     try {
       const p = new URLSearchParams({ page: String(secLogState.page), limit: String(secLogState.limit), days: secLogState.days });
@@ -4489,6 +4491,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     onStudentSelect: (s) => openStudentDrawer(s.id || s._id),
   });
 
+  // Sync page header/sidebar from initial URL hash immediately so reload doesn't flash Overview
+  const initialHash = window.location.hash.replace(/^#/, '');
+  const initialSection = sections[initialHash] ? initialHash : 'overview';
+  if (initialSection !== 'overview') {
+    const [initCrumb, initTitle] = SECTION_TITLES[initialSection];
+    document.getElementById('topBreadcrumb').textContent = initCrumb;
+    document.getElementById('topPageTitle').textContent = initTitle;
+    document.querySelectorAll('#adminSidebar .sidebar-link').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.nav === initialSection);
+    });
+  }
+
   try {
     const authData = await requireAuthAndRole('admin');
     if (!authData) return;
@@ -4503,9 +4517,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     loadingSkeleton.classList.add('hidden');
     adminApp.classList.remove('hidden');
 
-    const initialHash = window.location.hash.replace(/^#/, '');
-    const initialSection = sections[initialHash] ? initialHash : 'overview';
     if (initialSection !== 'overview') {
+      // switchSection triggers ensureSectionLoaded(initialSection) cleanly without a duplicate abort
       switchSection(initialSection, { updateHash: false });
     }
 
@@ -4517,9 +4530,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       admCoverCtrl.applyCover(currentAdminCoverId),
       apiRequest('/api/campus/services?status=pending').then((r) => syncServiceBadge(r.data?.items || [])).catch(() => {}),
     ];
-    if (initialSection !== 'overview' && initialSection !== 'announcements' && initialSection !== 'export') {
-      bootTasks.push(ensureSectionLoaded(initialSection, true));
-    }
     await Promise.all(bootTasks);
   } catch (err) {
     loadingSkeleton.textContent = err.message || 'Failed to load admin portal.';

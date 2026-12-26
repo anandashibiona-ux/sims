@@ -2060,35 +2060,67 @@ document.addEventListener('DOMContentLoaded', async () => {
     const authData = await requireAuthAndRole('student');
     if (!authData) return;
 
-    const [profileRes, annRes, actRes, showcaseRes] = await Promise.all([
-      apiRequest('/api/students/profile'),
-      apiRequest('/api/announcements?limit=20').catch(() => ({ data: { items: [] } })),
-      apiRequest('/api/auth/activity').catch(() => ({ data: { items: [] } })),
-      apiRequest('/api/showcase/partners').catch(() => ({ data: null })),
-    ]);
-
-    cachedAnnouncements = annRes.data?.items || [];
-    cachedActivity = actRes.data?.items || [];
-
-    hydrateProfileData(profileRes.data);
-    renderAnnouncements(cachedAnnouncements);
-    renderActivity(cachedActivity);
-
-    const sc = showcaseRes?.data;
-    const scSection = document.getElementById('showcaseSection');
-    if (sc && sc.enabled && Array.isArray(sc.items) && sc.items.length > 0 && scSection) {
-      document.getElementById('showcaseHeading').textContent = sc.heading || 'Campus Hiring & Partner Network';
-      const subEl = document.getElementById('showcaseSubtitle');
-      subEl.textContent = sc.subheading || '';
-      subEl.classList.toggle('hidden', !sc.subheading);
-      renderShowcaseMarquee(document.getElementById('showcaseMarquee'), sc.items, sc.speedSec);
-      scSection.classList.remove('hidden');
+    // Reuse user + student data returned by /api/auth/me to eliminate a second waterfall round-trip
+    let initialProfile = null;
+    if (authData.user && authData.student) {
+      initialProfile = {
+        ...authData.student,
+        userId: authData.user.id,
+        name: authData.user.name,
+        email: authData.user.email,
+        role: authData.user.role,
+        isActive: authData.user.isActive,
+        coverImageId: authData.student.coverImageId !== undefined
+          ? authData.student.coverImageId
+          : (authData.user.coverImageId || null),
+      };
+    } else {
+      const profileRes = await apiRequest('/api/students/profile');
+      initialProfile = profileRes.data;
     }
-    await loadProtectedPhoto();
 
+    hydrateProfileData(initialProfile);
+
+    // Reveal the dashboard immediately instead of waiting on portrait/announcements/showcase fetches
     loadingSkeleton.classList.add('hidden');
     dashboardApp.classList.remove('hidden');
     applyRoute(window.location.hash || '#home', true);
+
+    await Promise.allSettled([
+      loadProtectedPhoto(),
+      apiRequest('/api/announcements?limit=20')
+        .then((annRes) => {
+          cachedAnnouncements = annRes.data?.items || [];
+          renderAnnouncements(cachedAnnouncements);
+        })
+        .catch(() => {
+          cachedAnnouncements = [];
+          renderAnnouncements(cachedAnnouncements);
+        }),
+      apiRequest('/api/auth/activity')
+        .then((actRes) => {
+          cachedActivity = actRes.data?.items || [];
+          renderActivity(cachedActivity);
+        })
+        .catch(() => {
+          cachedActivity = [];
+          renderActivity(cachedActivity);
+        }),
+      apiRequest('/api/showcase/partners')
+        .then((showcaseRes) => {
+          const sc = showcaseRes?.data;
+          const scSection = document.getElementById('showcaseSection');
+          if (sc && sc.enabled && Array.isArray(sc.items) && sc.items.length > 0 && scSection) {
+            document.getElementById('showcaseHeading').textContent = sc.heading || 'Campus Hiring & Partner Network';
+            const subEl = document.getElementById('showcaseSubtitle');
+            subEl.textContent = sc.subheading || '';
+            subEl.classList.toggle('hidden', !sc.subheading);
+            renderShowcaseMarquee(document.getElementById('showcaseMarquee'), sc.items, sc.speedSec);
+            scSection.classList.remove('hidden');
+          }
+        })
+        .catch(() => {}),
+    ]);
   } catch (err) {
     loadingSkeleton.textContent = err.message || 'Failed to load student dashboard.';
   }
